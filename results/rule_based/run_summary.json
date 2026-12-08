@@ -1,0 +1,30 @@
+{
+ "timings_s": {
+  "ingest": 1.31,
+  "extract": 0.8,
+  "validate": 0.0,
+  "calc": 0.0,
+  "policy": 0.0,
+  "outputs": 0.21,
+  "total": 2.32
+ },
+ "records": 217,
+ "validated": 102,
+ "missing": 2,
+ "checks": {
+  "Pass": 49,
+  "Fail": 0,
+  "Not run": 0
+ },
+ "calc_vs_disclosed": {
+  "Match": 26,
+  "Mismatch": 0
+ },
+ "policy": {
+  "Manual review": 5,
+  "N/A at appraisal": 1,
+  "Pass": 2
+ },
+ "exceptions": 11,
+ "conclusion": "Automated conclusion BLOCKED: policy version unverified and 5 checks need inputs not yet supplied."
+}

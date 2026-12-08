@@ -1,0 +1,43 @@
+{
+ "_note": "Hand-verified against the RHP page text (not produced by the extractor). Periods: Q1, FY26, FY25, FY24. page = RHP printed page.",
+ "series": {
+  "revenue":        {"page": 89, "v": [360.08, 3626.48, 4690.80, 4281.89]},
+  "other_income":   {"page": 89, "v": [13.16, 72.91, 53.10, 37.07]},
+  "total_income":   {"page": 89, "v": [373.24, 3699.39, 4743.90, 4318.96]},
+  "finance_costs":  {"page": 89, "v": [36.36, 106.16, 177.42, 76.81]},
+  "da":             {"page": 89, "v": [83.91, 313.35, 265.91, 133.95]},
+  "total_expenses": {"page": 89, "v": [610.72, 2999.80, 3743.49, 3369.41]},
+  "pbt_pre_exc":    {"page": 89, "v": [-237.48, 699.59, 1000.41, 949.55]},
+  "exceptional":    {"page": 89, "v": [0, 0, 7.76, 4.05]},
+  "pbt":            {"page": 89, "v": [-237.48, 699.59, 992.65, 945.50]},
+  "pat":            {"page": 89, "v": [-177.37, 508.80, 727.57, 685.43]},
+  "eps_basic":      {"page": 89, "v": [-3.20, 9.19, 13.38, 62.61]},
+  "eps_diluted":    {"page": 89, "v": [-3.20, 8.88, 12.70, 13.63]},
+  "share_capital":  {"page": 87, "v": [114.56, 114.56, 7.33, 2.99]},
+  "total_equity":   {"page": 87, "v": [5385.37, 5531.59, 4901.38, 2301.30]},
+  "lt_borrow":      {"page": 87, "v": [0, 0, 0, 152.72]},
+  "st_borrow":      {"page": 87, "v": [1297.16, 1160.64, 781.35, 810.86]},
+  "cash":           {"page": 87, "v": [71.40, 161.79, 1009.72, 856.74]},
+  "other_bank":     {"page": 87, "v": [216.34, 224.53, 9.52, 299.99]},
+  "total_assets":   {"page": 87, "v": [7828.65, 7824.98, 7263.58, 5746.81]},
+  "total_liab":     {"page": 88, "v": [2443.28, 2293.39, 2362.20, 3445.51]},
+  "ebitda@disc":    {"page": 404, "v": [-130.37, 1046.18, 1390.64, 1123.24]},
+  "ronw@disc":      {"page": 404, "v": [-3.25, 9.75, 20.20, 52.72]},
+  "nav@disc":       {"page": 404, "v": [94.01, 96.57, 85.57, 45.77]}
+ },
+ "single": {
+  "pre_shares":        {"page": 106, "period": "As on RHP date", "v": 57282100},
+  "post_shares":       {"page": 106, "period": "As on RHP date", "v": 57282100},
+  "ofs_shares":        {"page": 106, "period": "As on RHP date", "v": 12174046},
+  "emp_reservation":   {"page": 106, "period": "As on RHP date", "v": 14000},
+  "face_value":        {"page": null, "period": "As on RHP date", "v": 2},
+  "promoter_shares":   {"page": 124, "period": "Pre-offer", "v": 10642300},
+  "public_shares":     {"page": 124, "period": "Pre-offer", "v": 44735100},
+  "esop_trust_shares": {"page": 124, "period": "Pre-offer", "v": 1904700},
+  "pledge":            {"page": 124, "period": "As on RHP date", "v": 2947434},
+  "ind_pe_avg@disc":   {"page": 140, "period": "As on RHP date", "v": 81.62},
+  "ind_pe_low@disc":   {"page": 140, "period": "As on RHP date", "v": 45.70},
+  "cin":               {"page": null, "period": "As on RHP date", "v": "U26700KA2003PLC033043"}
+ },
+ "must_be_missing": ["price_band", "issue_size_inr"]
+}

@@ -1,0 +1,12 @@
+id,type,severity,field,detail,sources,suggested_action,status,reviewer,resolution,resolved_at
+EX-001,Source completeness,Low,Selling shareholders (cover table),"Cover table lists 10 sellers totalling 12,023,546 shares vs OFS of 12,174,046; the full list on p.458 has 13 sellers and reconciles exactly.",RHP cover vs p.458,Use full list; no reviewer action needed,Open,,,
+EX-002,Non-comparable periods,Medium,Revenue / PAT growth,FY26 and Q1 FY27 are consolidated; FY25 and FY24 are standalone (column headers of the restated P&L). The summary section labels all years ‘consolidated’.,RHP p.329,Growth across FY25→FY26 shown with a comparability flag; reviewer to confirm treatment,Open,,,
+EX-003,Non-comparable periods,Low,Q1 FY27 ratios,"Three-month figures (RoNW, EPS) are not annualised and are not comparable with full-year figures.",RHP p.404 note,Excluded from growth and trend calculations,Open,,,
+EX-004,Missing field,Critical,Price band,RHP shows [●]; needs dated price-band advertisement snapshot,RHP p.128,Upload the required snapshot / document,Open,,,
+EX-005,Missing field,Critical,Offer size in ₹,Depends on price band; not in RHP,—,Upload the required snapshot / document,Open,,,
+EX-006,Missing input document,Critical,Anchor allocation file,Not supplied to the prototype,—,Upload approved document,Open,,,
+EX-007,Missing input document,Critical,Investment Policy extract (scanned),Not supplied; thresholds taken from problem statement,—,Upload approved document,Open,,,
+EX-008,Missing input document,Critical,Price-band advertisement snapshot,Not supplied; RHP shows [●],—,Upload approved document,Open,,,
+EX-009,Missing input document,Critical,Capital Market Exposure summary,Not supplied,—,Upload approved document,Open,,,
+EX-010,Missing input document,Critical,Rating rationale,Not supplied,—,Upload approved document,Open,,,
+EX-011,Risk observation,Medium,Pledged shares,"2,947,434 shares (5.15%) held by a public shareholder are being released from pledge to meet lock-in.",RHP p.124,Note in IC risk section,Open,,,

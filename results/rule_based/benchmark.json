@@ -1,0 +1,11 @@
+{
+ "gold_values": 104,
+ "values_correct": 104,
+ "value_accuracy_pct": 100.0,
+ "citations_checked": 102,
+ "citations_correct": 102,
+ "citation_accuracy_pct": 100.0,
+ "placeholders_not_fabricated": "2/2",
+ "extracted_values_with_source_page_pct": 100.0,
+ "errors": []
+}

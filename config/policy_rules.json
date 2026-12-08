@@ -1,0 +1,14 @@
+{
+  "policy_version": "UNVERIFIED – thresholds from problem statement; redacted policy extract not supplied",
+  "verified": false,
+  "rules": [
+    {"id": "P1", "rule": "Issuer credit rating", "threshold": "BBB− (stable) or better", "clause": "[clause ref pending extract]", "kind": "rating"},
+    {"id": "P2", "rule": "Post-issue market capitalisation", "threshold": "≥ ₹2,000 crore", "clause": "[clause ref pending extract]", "kind": "mcap", "min_crore": 2000},
+    {"id": "P3", "rule": "Profitable in each of the preceding three years", "threshold": "PAT > 0 for FY24, FY25, FY26", "clause": "[clause ref pending extract]", "kind": "profit3"},
+    {"id": "P4", "rule": "Post-issue free float", "threshold": "≥ 10%", "clause": "[clause ref pending extract]", "kind": "float", "min_pct": 10},
+    {"id": "P5", "rule": "Bank's holding in the issuer", "threshold": "< 1% of post-issue capital", "clause": "[clause ref pending extract]", "kind": "holding", "max_pct": 1},
+    {"id": "P6", "rule": "Industry / group allotment concentration", "threshold": "₹50 crore limit", "clause": "[clause ref pending extract]", "kind": "concentration", "limit_crore": 50},
+    {"id": "P7", "rule": "Stop-loss", "threshold": "5% below acquisition price", "clause": "[clause ref pending extract]", "kind": "stoploss", "pct": 5},
+    {"id": "L1", "rule": "Issuer, annual and capital-market exposure limits", "threshold": "Utilisation within limit; headroom shown", "clause": "[clause ref pending extract]", "kind": "exposure"}
+  ]
+}

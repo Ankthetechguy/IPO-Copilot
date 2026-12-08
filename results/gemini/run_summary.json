@@ -1,0 +1,39 @@
+{
+ "timings_s": {
+  "ingest": 10.08,
+  "extract": 274.69,
+  "validate": 0.0,
+  "calc": 0.0,
+  "policy": 0.02,
+  "outputs": 0.5,
+  "total": 285.29
+ },
+ "records": 217,
+ "validated": 102,
+ "missing": 3,
+ "checks": {
+  "Pass": 49,
+  "Fail": 0,
+  "Not run": 0
+ },
+ "calc_vs_disclosed": {
+  "Match": 26,
+  "Mismatch": 0
+ },
+ "policy": {
+  "Manual review": 5,
+  "N/A at appraisal": 1,
+  "Pass": 2
+ },
+ "exceptions": 11,
+ "conclusion": "Automated conclusion BLOCKED: policy version unverified and 5 checks need inputs not yet supplied.",
+ "reader": "gemini",
+ "llm_usage": {
+  "calls": 9,
+  "input_tokens": 29211,
+  "output_tokens": 27707,
+  "seconds": 274.4555768966675,
+  "ungrounded": 0
+ },
+ "unverified_citations": 0
+}

@@ -1,0 +1,9 @@
+# never commit keys or the source PDF
+.env
+*.key
+data/*.pdf
+out/
+__pycache__/
+*.pyc
+.venv/
+venv/
