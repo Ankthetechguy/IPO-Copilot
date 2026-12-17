@@ -61,12 +61,10 @@ class Registry:
         pages = None
         if not os.environ.get("IPO_FORCE_PYMUPDF"):
             try:
-                txt = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, text=True, check=True).stdout
-                pages = txt.split("\f")
-                if pages and not pages[-1].strip():
-                    pages = pages[:-1]
+                from .textcache import layout_pages
+                pages = layout_pages(path)
                 self.text_engine = "pdftotext"
-            except (FileNotFoundError, subprocess.CalledProcessError):
+            except (RuntimeError, FileNotFoundError, subprocess.CalledProcessError):
                 pages = None
         if pages is None:   # pure-Python fallback (e.g. Windows without Poppler)
             try:

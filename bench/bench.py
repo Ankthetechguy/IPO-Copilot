@@ -3,9 +3,9 @@ import json, sys
 P = ["Q1 FY27 (3M to 30-Jun-26)", "FY26", "FY25", "FY24"]
 
 def score(outdir):
-    recs = json.load(open(f"{outdir}/field_records.json"))
+    recs = json.load(open(f"{outdir}/field_records.json", encoding="utf-8"))
     idx = {(r["field_id"], r["period"]): r for r in recs}
-    g = json.load(open("bench/gold.json"))
+    g = json.load(open("bench/gold.json", encoding="utf-8"))
     rows = []
     for fid, s in g["series"].items():
         for p, gv in zip(P, s["v"]):

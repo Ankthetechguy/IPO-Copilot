@@ -1,0 +1,175 @@
+{
+ "policy_document": "EXAMPLE rules for the hosted demo – illustrative only, not any bank's policy",
+ "policy_version": "Example",
+ "verified": false,
+ "example": true,
+ "required_note_contents": [
+  [
+   "Observations on fundamentals, issue price and peer comparison",
+   "observations"
+  ],
+  [
+   "Business segment (industry outlook)",
+   "industry"
+  ],
+  [
+   "Growth prospects",
+   "growth"
+  ],
+  [
+   "Track record: financial analysis incl. EPS and P/E",
+   "financials"
+  ],
+  [
+   "Composition of Board",
+   "board"
+  ],
+  [
+   "Track record of promoters, promoter group and other investors",
+   "promoters"
+  ],
+  [
+   "Risk factors associated with the issue",
+   "risks"
+  ],
+  [
+   "Bank's outstanding capital-market exposure",
+   "exposure"
+  ],
+  [
+   "Views on expected listing price and proposed stop loss",
+   "listing_view"
+  ]
+ ],
+ "rules": [
+  {
+   "id": "R1",
+   "rule": "Issuer long-term rating",
+   "threshold": "Minimum BBB- with stable outlook",
+   "kind": "rating",
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "R2",
+   "rule": "Post-issue market capitalisation",
+   "threshold": "Minimum ₹1,000 crore (example)",
+   "kind": "mcap",
+   "min_cr": 1000,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "R3",
+   "rule": "Profitability track record",
+   "threshold": "Profitable in each of the last 3 financial years (example)",
+   "kind": "profit",
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "R4",
+   "rule": "Post-issue free float",
+   "threshold": "At least 10%, excluding promoter holding and lock-in shares",
+   "kind": "float",
+   "min_pct": 10,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "R5",
+   "rule": "Bank's post-issue holding",
+   "threshold": "Less than 1% of the company",
+   "kind": "holding",
+   "max_pct": 1,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "R6",
+   "rule": "Industry / group allotment concentration",
+   "threshold": "Not more than ₹25 crore allotment per industry / group (example)",
+   "kind": "concentration",
+   "limit_cr": 25,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "R7",
+   "rule": "Stop-loss",
+   "threshold": "10% from acquisition price (example)",
+   "kind": "stoploss",
+   "pct": 10,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "L1",
+   "rule": "Internal limit – all IPO/FPO/OFS/QIB investments",
+   "threshold": "10% of net worth (example)",
+   "kind": "limit_total",
+   "pct": 10,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "L2",
+   "rule": "Internal limit – single IPO",
+   "threshold": "5% of net worth (example)",
+   "kind": "limit_single",
+   "pct": 5,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "L3",
+   "rule": "Regulatory – aggregate equity investments",
+   "threshold": "20% of paid-up capital and reserves",
+   "kind": "limit_reg_aggregate",
+   "pct": 20,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "L4",
+   "rule": "Regulatory – equity in any single entity",
+   "threshold": "10% of paid-up capital and reserves",
+   "kind": "limit_reg_single",
+   "pct": 10,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "Q1",
+   "rule": "Track record",
+   "threshold": "Track record of at least 3 years (example)",
+   "kind": "track_record",
+   "years": 3,
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "Q2",
+   "rule": "Material legal cases",
+   "threshold": "No material legal cases (economic offences or civil)",
+   "kind": "manual",
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "Q3",
+   "rule": "No default in last 5 years",
+   "threshold": "No default on obligations in the 5 years before listing",
+   "kind": "manual",
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "Q4",
+   "rule": "Listing",
+   "threshold": "Shares to be listed on a registered stock exchange in India",
+   "kind": "listing",
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "Q5",
+   "rule": "Conflict of interest",
+   "threshold": "No conflict of interest with the Bank",
+   "kind": "manual",
+   "clause": "Example rule – no policy extract supplied"
+  },
+  {
+   "id": "A1",
+   "rule": "Approval route",
+   "threshold": "Investment committee approval (example)",
+   "kind": "approval",
+   "clause": "Example rule – no policy extract supplied"
+  }
+ ]
+}

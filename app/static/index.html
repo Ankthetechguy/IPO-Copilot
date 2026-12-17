@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPO Copilot · Reviewer workbench</title>
+<style>
+:root{
+  --bg:#F5F6F8; --panel:#FFFFFF; --ink:#111A2E; --ink2:#4A5468; --ink3:#7C8597; --line:#E3E6EC; --line2:#EEF0F4;
+  --navy:#14213D; --teal:#0F766E; --teal-bg:#E6F4F2; --amber:#B45309; --amber-bg:#FEF3E2; --red:#B42318; --red-bg:#FDECEA;
+  --blue:#1D4ED8; --blue-bg:#EAF0FD; --grey-bg:#EEF0F4; --r:10px;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter, "Segoe UI", system-ui, -apple-system, sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:232px 1fr;height:100vh}
+nav{background:var(--navy);color:#C9D1E3;display:flex;flex-direction:column;padding:18px 12px}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:#fff}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2DD4BF,#0F766E);display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff}
+.brand b{display:block;font-size:14.5px;letter-spacing:.2px}.brand small{color:#8E9AB5;font-size:11.5px}
+nav a{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;color:#C9D1E3;text-decoration:none;cursor:pointer;margin:1px 0;font-size:13.5px}
+nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+nav a.on{background:rgba(255,255,255,.11);color:#fff;font-weight:600}
+nav .cnt{font-size:11px;background:rgba(255,255,255,.12);border-radius:20px;padding:1px 8px}
+nav .cnt.warn{background:#F59E0B;color:#2B1700}
+nav .sep{font-size:10.5px;letter-spacing:.9px;text-transform:uppercase;color:#6F7C99;padding:16px 10px 6px}
+nav .foot{margin-top:auto;font-size:11px;color:#7C88A6;padding:10px;border-top:1px solid rgba(255,255,255,.08)}
+main{overflow:auto;position:relative}
+.top{position:sticky;top:0;z-index:5;background:rgba(245,246,248,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:16px}
+.top h1{font-size:17px;margin:0;font-weight:650}
+.top .sub{color:var(--ink3);font-size:12.5px}
+.top .sp{flex:1}
+.who{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:12.5px}
+.who input{width:150px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.wrap{padding:22px 28px 60px;max-width:1440px}
+.grid{display:grid;gap:14px}
+.g6{grid-template-columns:repeat(6,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card h3 .muted{font-weight:400}
+.kpi .v{font-size:24px;font-weight:650;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--ink3);font-size:12px}
+.kpi .d{font-size:11.5px;color:var(--ink2);margin-top:2px}
+.muted{color:var(--ink3)}
+.banner{border-radius:var(--r);padding:14px 18px;display:flex;gap:14px;align-items:flex-start;border:1px solid}
+.banner.warn{background:var(--amber-bg);border-color:#F6D7A8;color:#6B3A06}
+.banner.ok{background:var(--teal-bg);border-color:#B9E3DC;color:#0B4F49}
+.banner b{display:block;margin-bottom:2px}
+.banner .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none;background:#fff}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;font-weight:600;color:var(--ink3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:#FAFBFC;position:sticky;top:0}
+td{padding:8px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+tr:hover td{background:#FAFBFD}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.tbl .scroll{max-height:calc(100vh - 220px);overflow:auto}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.pill.ok{background:var(--teal-bg);color:var(--teal)}.pill.warn{background:var(--amber-bg);color:var(--amber)}
+.pill.bad{background:var(--red-bg);color:var(--red)}.pill.info{background:var(--blue-bg);color:var(--blue)}.pill.grey{background:var(--grey-bg);color:var(--ink2)}
+.src{color:var(--blue);cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:1px dotted #9DB4F0}
+.src:hover{color:#0B3AA8}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:550;font-size:12.5px;white-space:nowrap}
+.btn:hover{border-color:#C7CCD6}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}.btn.pri:hover{background:#1E2F55}
+.btn.tl{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.sm{padding:3px 9px;font-size:12px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs .btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+input.f,select.f,textarea.f{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;width:100%}
+textarea.f{min-height:64px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center}
+.pipe{display:flex;gap:0;align-items:stretch}
+.pipe .st{flex:1;padding:10px 12px;border:1px solid var(--line);background:#fff;position:relative}
+.pipe .st:first-child{border-radius:var(--r) 0 0 var(--r)}.pipe .st:last-child{border-radius:0 var(--r) var(--r) 0}
+.pipe .st+.st{border-left:none}
+.pipe .st b{display:block;font-size:12.5px}.pipe .st span{font-size:11.5px;color:var(--ink3)}
+.pipe .st .who2{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.ai{color:#7C3AED}.code{color:var(--teal)}.hum{color:var(--amber)}
+.bar{height:8px;border-radius:6px;background:var(--grey-bg);overflow:hidden;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.big{font-size:13px}
+.mono{font-family:var(--mono);font-size:12px}
+.conf{border:1px solid var(--line);border-radius:var(--r);background:#fff;margin-bottom:12px}
+.conf .hd{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line2)}
+.conf .hd b{font-size:14px}
+.conf .bd{padding:12px 16px}
+.opt{display:grid;grid-template-columns:22px 170px 130px 1fr 110px;gap:10px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer}
+.opt:hover{background:#F7F8FA}.opt.sel{background:var(--blue-bg)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,58vw);background:#fff;border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(17,26,46,.12);transform:translateX(102%);transition:transform .22s ease;z-index:20;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
+.drawer .bd{overflow:auto;padding:16px 18px;flex:1;background:#F3F4F6}
+.drawer img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.quote{background:#FFFBEA;border:1px solid #F3E3A3;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px}
+.modal{position:fixed;inset:0;background:rgba(17,26,46,.35);display:none;place-items:center;z-index:30}
+.modal.on{display:grid}
+.modal .box{background:#fff;border-radius:12px;width:min(520px,92vw);padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal h4{margin:0 0 4px;font-size:15px}
+.lbl{font-size:12px;color:var(--ink2);margin:12px 0 4px;display:block}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;transition:.2s;z-index:40}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.sect{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px}
+.sect .nm{flex:1;font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px}
+.kv div:nth-child(odd){color:var(--ink3)}
+.hl{background:linear-gradient(transparent 60%,#FDE68A 60%)}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;background:var(--grey-bg);color:var(--ink2);margin-right:4px}
+.empty{padding:30px;text-align:center;color:var(--ink3)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.flt{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-bottom:16px}
+.drop{border:2px dashed #C9D0DC;border-radius:12px;padding:26px;text-align:center;background:#FBFCFD;cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--teal);background:var(--teal-bg)}
+.drop.dis{opacity:.45;pointer-events:none}
+.big-cta{display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+.big-cta .btn{padding:11px 16px;font-size:14px}
+.step{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.step:last-child{border-bottom:0}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--teal);flex:none}
+.warnbox{background:var(--amber-bg);border:1px solid #F6D7A8;color:#6B3A06;border-radius:var(--r);padding:14px 18px;margin-bottom:16px}
+.warnbox b{display:block;margin-bottom:4px}
+.warnbox label{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600;cursor:pointer}
+.flt input{max-width:280px}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="brand"><div class="logo">IC</div><div><b>IPO Copilot</b><small>Reviewer workbench</small></div></div>
+    <a data-v="docs">Documents <span class="cnt" id="c-files"></span></a>
+    <a data-v="overview">Overview</a>
+    <a data-v="sources">Source pack <span class="cnt" id="c-docs"></span></a>
+    <div class="sep">Extract &amp; validate</div>
+    <a data-v="fields">Fields &amp; evidence <span class="cnt" id="c-facts"></span></a>
+    <a data-v="conflicts">Conflicts <span class="cnt" id="c-conf"></span></a>
+    <a data-v="calcs">Calculations <span class="cnt" id="c-calc"></span></a>
+    <div class="sep">Assess</div>
+    <a data-v="policy">Policy &amp; limits</a>
+    <a data-v="scen">Scenarios &amp; anchor</a>
+    <a data-v="recon">Previous note check <span class="cnt" id="c-recon"></span></a>
+    <a data-v="exc">Exceptions <span class="cnt" id="c-exc"></span></a>
+    <div class="sep">Decide</div>
+    <a data-v="review">Review &amp; outputs</a>
+    <a data-v="audit">Audit trail</a>
+    <div class="foot" id="foot">AI reads · Code calculates · Humans decide</div>
+  </nav>
+  <main>
+    <div class="top">
+      <div><h1 id="title">IPO Copilot</h1><div class="sub" id="subtitle">Loading…</div></div>
+      <div class="sp"></div>
+      <div class="who">Reviewer <input id="user" value="Credit reviewer"></div>
+      <button class="btn pri" id="regen">Regenerate outputs</button>
+    </div>
+    <div class="wrap" id="view"></div>
+  </main>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="hd"><div style="flex:1"><b id="dw-t"></b><div class="muted" id="dw-s" style="font-size:12px"></div></div>
+    <button class="btn sm" id="dw-prev">‹</button><button class="btn sm" id="dw-next">›</button><button class="btn" onclick="closeDrawer()">Close</button></div>
+  <div class="bd"><div id="dw-q"></div><img id="dw-img" alt="Source page"></div>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+let M=null, VIEW=location.hash.slice(1)||'overview', FIELDTAB='conflict', EXCF='Open', DW={};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const user=()=>$('#user').value||'Reviewer';
+const fmt=(v,d=2)=>{if(v===null||v===undefined||v==='')return '—'; if(typeof v==='number'){const a=Math.abs(v); const dd = a>=1e5?0:d; return v.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(v)?0:Math.min(dd,2),maximumFractionDigits:dd>2?dd:(Number.isInteger(v)?0:Math.max(2,Math.min(dd,4)))})} return esc(v)};
+const pill=(s)=>{const k=String(s);let c='grey';
+  if(/^(Pass|Match|Within|Resolved|Closed|Approved|OK)/i.test(k))c='ok';
+  else if(/^(Fail|BREACH|Mismatch|High)/i.test(k))c='bad';
+  else if(/^(Conditional|Manual|Open|Medium|Definition|Source conflict|Data after)/i.test(k))c='warn';
+  else if(/^(Configured|Routing|Info|Low|Computed)/i.test(k))c='info';
+  return `<span class="pill ${c}">${esc(k)}</span>`};
+const src=(doc,page,q,label)=>doc&&doc!=='—'?`<span class="src" onclick='openSrc(${JSON.stringify(doc)},${JSON.stringify(String(page||'p.1'))},${JSON.stringify(q||'')})'>${esc(label||(doc+' '+(page||'')))}</span>`:'<span class="muted">—</span>';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
+async function api(p,b){const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,user:user()})}:{});
+  if(!r.ok){const t=await r.text();toast('Error: '+t.slice(0,120));throw t} return r.json()}
+let SES=null, ACK=false, POLL=null;
+async function load(){M=await api('/api/model');SES=await api('/api/session');render()}
+async function boot(){
+  SES=await api('/api/session');
+  if(SES.processed){await load();return}
+  if(!SES.hosted&&SES.files.length&&SES.has_rhp){VIEW='docs';render();return startProcess()}
+  VIEW='docs';M=null;render()}
+const TYPE_ORDER=['rhp','nse_info','nse_postanchor','price_ad','price_ad_other','anchor','rating','snap_chittorgarh','snap_ipomatrix','snapshot','policy','cme','sample_note','sample_working','none'];
+function docs(){
+  const H=SES.hosted, can=!H||ACK, job=SES.job, running=job&&job.status==='running';
+  $('#title').textContent=M?$('#title').textContent:'Start a review'; if(!M)$('#subtitle').textContent='Upload an IPO source pack or run the sample';
+  const files=SES.files.slice().sort((a,b)=>TYPE_ORDER.indexOf(a.reader)-TYPE_ORDER.indexOf(b.reader));
+  $('#view').innerHTML=`
+  ${H?`<div class="warnbox"><b>This is a demo running on a third-party cloud server (Railway).</b>
+    Files you upload are processed on that server${SES.gemini_available?', and if you switch on Gemini the RHP pages are sent to Google’s Gemini API':''}. Do not upload confidential or internal bank documents – use public documents only (RHP, exchange notices, price-band ads, anchor filing, rating rationale). Uploads and results are deleted automatically after ${SES.ttl_min} minutes. Policy rules here are illustrative examples, not any bank’s policy.
+    <label><input type="checkbox" id="ack" ${ACK?'checked':''} onchange="ACK=this.checked;docs()"> I understand and will upload public documents only</label></div>`:
+    `<div class="banner ok" style="margin-bottom:16px"><div class="ic">✓</div><div><b>Local version – nothing leaves this computer</b>Documents are read from <span class="mono">data/inputs</span>; you can also add them here. File names don’t matter: each document’s type is detected from its content.</div></div>`}
+  <div class="hero">
+    ${SES.hosted?`<div class="card big-cta"><div><h3>See it work in one click</h3><div class="muted">Runs the full review on the public documents of a real IPO used in the hackathon (Tonbo Imaging India Ltd): RHP, NSE notices, price-band ads, anchor allocation, rating rationale and two IPO-portal snapshots. Bank figures are filled with labelled example values.</div></div>
+      <div class="row">${SES.hosted?`<button class="btn tl" ${can&&!running?'':'disabled'} onclick="runSample()">Run the sample IPO</button>`:''}<span class="muted" style="font-size:12px">≈ 10–20 seconds</span></div></div>`:`<div class="card big-cta"><div><h3>Your pack</h3><div class="muted">Put the bank’s round-3 files in <span class="mono">data/inputs</span> or add them here. The review starts automatically when an RHP is present.</div></div></div>`}
+    <div class="card"><h3>Or use your own documents</h3>
+      <div class="drop ${can&&!running?'':'dis'}" id="drop" onclick="$('#fi').click()"><b>Drop files here or click to choose</b><div class="muted" style="font-size:12px;margin-top:4px">PDF, Word, Excel, PowerPoint · up to ${SES.limits.file_mb} MB each · any file names</div></div>
+      <input type="file" id="fi" multiple accept=".pdf,.docx,.xlsx,.xlsm,.pptx" style="display:none" onchange="upload(this.files)"></div>
+  </div>
+  <div class="card" style="margin-bottom:14px"><h3>Documents <span class="muted">${files.length} file(s) · the type is detected from the content – change it if it’s wrong</span></h3>
+   ${files.length?`<table><tr><th>File</th><th>Detected type</th><th>Why</th><th class="num">Size</th><th></th></tr>
+   ${files.map(f=>`<tr><td><b>${esc(f.file)}</b></td><td><select class="f" style="max-width:290px" onchange="setType('${esc(f.file)}',this.value)" ${running?'disabled':''}>${TYPE_ORDER.map(k=>`<option value="${k}" ${k===f.reader?'selected':''}>${esc(SES.types[k])}</option>`).join('')}</select></td>
+     <td class="muted" style="font-size:12px">${esc(f.reason)} ${f.confidence<0.8?'<span class="pill warn">check</span>':''}</td><td class="num">${f.size_mb} MB</td>
+     <td>${H?`<button class="btn sm" onclick="delFile('${esc(f.file)}')" ${running?'disabled':''}>Remove</button>`:''}</td></tr>`).join('')}</table>`:'<div class="empty">No documents yet. The Red Herring Prospectus is required; everything else is optional and adds cross-checks.</div>'}
+   <div class="row" style="margin-top:14px;flex-wrap:wrap">
+     <label class="muted" style="font-size:12.5px">Note date <input type="date" class="f" id="nd" style="width:160px;display:inline-block;margin-left:6px"></label>
+     ${SES.gemini_available?`<label class="muted" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="gem"> Read the RHP with Gemini (sends public RHP pages to Google)</label>`:''}
+     <span style="flex:1"></span>
+     ${H&&files.length?'<button class="btn" onclick="clearAll()">Clear all</button>':''}
+     <button class="btn pri" ${files.length&&SES.has_rhp&&!running&&can?'':'disabled'} onclick="startProcess()">Process documents</button></div>
+   ${files.length&&!SES.has_rhp?'<div class="muted" style="font-size:12px;margin-top:6px;color:var(--red)">No Red Herring Prospectus detected – upload it, or set a file’s type to “Red Herring Prospectus”.</div>':''}
+   <div class="muted" style="font-size:12px;margin-top:6px">Note date: the date of the IC note. Market data captured after it is flagged and not used. Leave blank to use the issue opening date.</div></div>
+  <div id="prog">${job?progress(job):''}</div>`;
+  const dz=$('#drop'); if(dz){dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');upload(e.dataTransfer.files)}}
+}
+function progress(job){
+  const lines=(job.log||[]).map(l=>{const m=l.match(/^(\S+)\s+(\d+) facts\s+([\d.]+)s\s+\[(.*)\]/);return m?`<div class="step"><span class="dot"></span><b style="width:150px">${esc(m[1])}</b><span style="flex:1" class="muted">${esc(m[4])}</span><span>${m[2]} values · ${m[3]}s</span></div>`:''}).join('');
+  return `<div class="card"><h3>${job.status==='running'?'<span class="spin" style="border-color:rgba(15,118,110,.25);border-top-color:var(--teal)"></span> Reading and checking the documents…':job.status==='done'?'✓ Done in '+job.seconds+'s':'Could not process'}</h3>
+   ${lines||(job.status==='running'?'<div class="muted">Registering files, detecting types, reading text and scanned pages (first run of a scanned document can take a few minutes)…</div>':'')}
+   ${job.error?`<div class="banner warn" style="margin-top:10px"><div class="ic">!</div><div>${esc(job.error)}</div></div>`:''}</div>`}
+async function upload(fl){if(!fl||!fl.length)return;const fd=new FormData();for(const f of fl)fd.append('files',f);
+  $('#drop').innerHTML='<span class="spin" style="border-color:rgba(15,118,110,.25);border-top-color:var(--teal)"></span> Uploading and detecting document types…';
+  const r=await fetch('/api/upload',{method:'POST',body:fd});if(!r.ok){toast((await r.text()).slice(0,160))}
+  SES=await api('/api/session');M=null;docs()}
+async function setType(f,t){await api('/api/set_type',{file:f,reader:t});SES=await api('/api/session');M=null;docs()}
+async function delFile(f){await api('/api/delete_file',{file:f});SES=await api('/api/session');M=null;docs()}
+async function clearAll(){await api('/api/clear',{});SES=await api('/api/session');M=null;docs()}
+async function runSample(){await api('/api/sample',{});SES=await api('/api/session');await startProcess()}
+async function startProcess(){
+  const nd=$('#nd')?$('#nd').value:'', gem=$('#gem')?$('#gem').checked:false;
+  await api('/api/process',{note_date:nd,use_gemini:gem});
+  clearInterval(POLL);
+  POLL=setInterval(async()=>{SES=await api('/api/session');if(VIEW==='docs')$('#prog').innerHTML=SES.job?progress(SES.job):'';
+    if(SES.job&&SES.job.status!=='running'){clearInterval(POLL);if(SES.job.status==='done'){await load();toast('Review ready');nav('overview')}else docs()}},900);
+  SES=await api('/api/session');docs()}
+function nav(v){closeDrawer();VIEW=v;location.hash=v;render();$('main').scrollTop=0}
+document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>nav(a.dataset.v));
+
+const DOCS=()=>Object.fromEntries(M.docs.map(d=>[d.id,d]));
+function isPdf(doc){const d=DOCS()[doc];return d&&/\.pdf$/i.test(d.file)}
+function openSrc(doc,page,q){
+  const d=DOCS()[doc]; DW={doc,page,q};
+  $('#dw-t').textContent=(d?d.doc_type:doc); $('#dw-s').textContent=`${doc} · ${page} · ${d?d.file:''} · priority ${d?d.priority:''} · ${d?d.confidentiality:''}`;
+  $('#dw-q').innerHTML=q?`<div class="quote"><b>Extracted text</b><br>${esc(q)}</div>`:'';
+  if(isPdf(doc)){ $('#dw-img').style.display='block'; $('#dw-img').src=`/api/page/${doc}?page=${encodeURIComponent(page)}&q=${encodeURIComponent(q||'')}` }
+  else { $('#dw-img').style.display='none'; $('#dw-q').innerHTML+=`<div class="card muted">This source is a ${esc(d?d.file.split('.').pop():'')} file processed locally (${esc(d?d.confidentiality:'')}); the cell/slide reference above is the citation.</div>` }
+  $('#drawer').classList.add('on')}
+function closeDrawer(){$('#drawer').classList.remove('on')}
+function step(n){const m=String(DW.page).match(/(\d+)/);if(!m)return;const p=Math.max(1,+m[1]+n);DW.page=String(DW.page).replace(m[1],p);openSrc(DW.doc,DW.page,'')}
+$('#dw-prev').onclick=()=>step(-1);$('#dw-next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();closeModal()}});
+
+function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+
+/* ------------------------------------------------------------------ views */
+function render(){
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===VIEW));
+  if(SES){ $('#c-files').textContent=SES.files.length||'';
+    $('#foot').innerHTML=(SES.hosted?'Hosted demo · public documents only · auto-deleted after '+SES.ttl_min+' min':'Runs locally · no data leaves this machine')+'<br>AI reads · Code calculates · Humans decide'}
+  if(VIEW==='docs'||!M){VIEW='docs';return docs()}
+  const S=M.summary;
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===VIEW));
+  $('#c-docs').textContent=S.docs; $('#c-facts').textContent=M.fields.length+M.rhp.length;
+  $('#c-conf').textContent=S.conflicts_open+'/'+S.conflicts; $('#c-conf').className='cnt'+(S.conflicts_open?' warn':'');
+  $('#c-exc').textContent=S.exceptions_open; $('#c-exc').className='cnt'+(S.high_open?' warn':'');
+  $('#c-calc').textContent=S.calc_checks+' ✓'; $('#c-recon').textContent=M.recon.filter(r=>r.classification!=='Match').length;
+  const PF=S.profile||{}; $('#title').textContent=(PF.issuer||'IPO')+' · IPO';
+  $('#subtitle').innerHTML=[PF.symbol?'NSE: '+esc(PF.symbol):'', S.price_low?`₹${fmt(S.price_low)}–${fmt(S.price_high)}`:'', S.note_date?'note date '+esc(S.note_date):'', `draft <b>v${S.version}</b>`, S.hosted?'<span class="pill warn">Hosted demo – public documents only</span>':'', S.example_rules?'<span class="pill info">Example policy rules</span>':''].filter(Boolean).join(' · ');
+  ({overview,sources,fields,conflicts,calcs,policy,scen,recon,exc,review,audit}[VIEW]||overview)();
+}
+
+function overview(){
+  const S=M.summary, m=Object.fromEntries(M.metrics.map(x=>[x.metric,x])), L=M.limits[0];
+  const blocked=/BLOCKED/.test(S.conclusion);
+  const kp=(v,l,d)=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div>${d?`<div class="d">${d}</div>`:''}</div>`;
+  const pol=Object.entries(S.policy).map(([k,v])=>`${pill(k)} <b>${v}</b>`).join('&nbsp;&nbsp; ');
+  $('#view').innerHTML=`
+  <div class="banner ${blocked||S.high_open?'warn':'ok'}" style="margin-bottom:16px"><div class="ic">${blocked||S.high_open?'!':'✓'}</div>
+    <div><b>${esc(S.conclusion)}</b>${S.conflicts_open?`${S.conflicts_open} source conflict(s) still open · `:''}${S.exceptions_open} open exception(s), ${S.high_open} high · ${S.approved}/${S.sections} sections approved. The system supports the decision; it does not approve or execute the investment.</div></div>
+  <div class="grid g6" style="margin-bottom:14px">
+    ${kp(S.docs,'Source documents','RHP, NSE, ads, anchor, rating, policy, treasury, portals')}
+    ${kp(S.facts,'Cited facts','each with document + page')}
+    ${kp(`${S.conflicts-S.conflicts_open}/${S.conflicts}`,'Conflicts resolved','never chosen silently')}
+    ${kp(`${S.calc_checks}`,'Calculations match official figures',S.calc_mismatch?`${S.calc_mismatch} mismatch`:'0 mismatches')}
+    ${kp(S.exceptions_open,'Open exceptions',`${S.high_open} high severity`)}
+    ${kp(`${(S.seconds||0).toFixed? (S.seconds).toFixed(0):S.seconds}s`,'Pack processing','OCR cached after first run')}
+  </div>
+  <div class="card" style="margin-bottom:14px"><h3>How this draft was produced</h3>
+    <div class="pipe">
+      <div class="st"><div class="who2 code">Code</div><b>Ingest &amp; register</b><span>${S.docs} files · type detected from content · hash · owner · timestamp</span></div>
+      <div class="st"><div class="who2 ai">AI / parser</div><b>Read &amp; cite</b><span>values with page + excerpt; confidential files local only</span></div>
+      <div class="st"><div class="who2 code">Code</div><b>Validate &amp; cross-check</b><span>tables add up · ${S.conflicts} conflicts across sources</span></div>
+      <div class="st"><div class="who2 code">Code</div><b>Calculate &amp; test policy</b><span>formulas · limits · 17 clause-grounded rules</span></div>
+      <div class="st"><div class="who2 hum">Human</div><b>Review &amp; decide</b><span>resolve · override · approve · regenerate</span></div>
+    </div></div>
+  <div class="grid g3" style="margin-bottom:14px">
+    <div class="card"><h3>Valuation <span class="muted">checked vs official figures</span></h3>
+      <table><tr><td>P/E at upper band</td><td class="num"><b>${fmt(m['P/E at upper band'].result)}x</b></td><td>${pill(m['P/E at upper band'].check_vs_disclosed)}</td></tr>
+      <tr><td>Market cap (upper)</td><td class="num">₹${fmt(m['Market cap at upper band'].result)} cr</td><td>${pill(m['Market cap at upper band'].check_vs_disclosed)}</td></tr>
+      <tr><td>Offer size (upper)</td><td class="num">₹${fmt(m['Offer size at upper band'].result)} cr</td><td>${pill(m['Offer size at upper band'].check_vs_disclosed)}</td></tr>
+      <tr><td>Peer median P/E</td><td class="num">${fmt(m['Peer median P/E'].result)}x</td><td class="muted">${fmt(m['Premium / (discount) to peer median'].result)}%</td></tr>
+      <tr><td>EV / EBITDA · P/B</td><td class="num">${fmt(m['EV / EBITDA at upper band'].result)}x · ${fmt(m['Price to book at upper band'].result)}x</td><td></td></tr></table></div>
+    <div class="card"><h3>Mainboard IPO limit <span class="muted">${esc((L.limit.match(/\(([^)]*)\)/)||['',''])[1])}</span></h3>
+      <div class="kpi"><div class="v" style="color:${L.headroom_cr<50?'var(--amber)':'var(--teal)'}">₹${fmt(L.headroom_cr)} cr</div><div class="l">headroom left after the ₹${fmt(L.proposed_cr)} cr application</div></div>
+      <div class="bar" style="margin:12px 0 6px"><i style="width:${Math.min(100,L.existing_cr/L.cap_cr*100)}%;background:#94A3B8"></i><i style="left:${L.existing_cr/L.cap_cr*100}%;width:${L.proposed_cr/L.cap_cr*100}%;background:var(--amber)"></i></div>
+      <div class="muted" style="font-size:12px">Existing ₹${fmt(L.existing_cr)} cr + application ₹${fmt(L.proposed_cr)} cr of cap ₹${fmt(L.cap_cr)} cr (${fmt(L.post_cr/L.cap_cr*100)}% used)</div></div>
+    <div class="card"><h3>Policy tests</h3><div style="line-height:2.1">${pol}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">${M.x_hold?`Holding &lt; ${S.hold_max}% needs ≥ ${fmt(M.x_hold)}× QIB oversubscription; allotment ≤ ₹${S.conc_cr} cr needs ≥ ${fmt(M.x_conc)}×.`:'Enter the bank figures on the policy page to size the application.'}</div>
+      <div style="margin-top:10px"><button class="btn sm" onclick="nav('policy')">Open policy &amp; limits</button> <button class="btn sm" onclick="nav('conflicts')">Resolve conflicts</button></div></div>
+  </div>
+  <div class="card"><h3>Highest-priority items for the reviewer</h3>
+    <table><tr><th>ID</th><th>Type</th><th>Item</th><th>Detail</th><th>Status</th></tr>
+    ${M.exceptions.filter(e=>e.status==='Open'&&e.severity==='High').concat(M.exceptions.filter(e=>e.status==='Open'&&e.severity==='Medium').slice(0,6)).map(e=>`<tr><td class="mono" style="white-space:nowrap">${e.id}</td><td>${esc(e.type)}</td><td><b>${esc(e.field)}</b></td><td class="muted">${esc(e.detail).slice(0,170)}</td><td>${pill(e.severity)}</td></tr>`).join('')}
+    </table></div>`}
+
+function sources(){
+  $('#view').innerHTML=`<div class="row" style="margin-bottom:12px"><div class="muted" style="flex:1">Every file is registered with its hash, owner, classification and capture time before anything is read. Confidential bank files are processed only on this machine.</div><button class="btn pri" onclick="reingest()">Add or change documents</button></div>
+  <div class="tbl"><div class="scroll"><table>
+   <tr><th>ID</th><th>Document</th><th class="num">Priority</th><th>Owner</th><th>Classification</th><th>Sent to AI?</th><th>Version / captured</th><th class="num">Facts</th><th>SHA-256</th><th></th></tr>
+   ${M.docs.map(d=>`<tr><td class="mono">${d.id}</td><td><b>${esc(d.doc_type)}</b><div class="muted" style="font-size:12px">${esc(d.file)}</div></td><td class="num">${d.priority}</td><td>${esc(d.owner)}</td>
+   <td>${pill(d.confidentiality)}</td><td>${d.llm_allowed?'<span class="pill info">Allowed (public)</span>':'<span class="pill grey">Never · local only</span>'}</td>
+   <td class="mono">${esc(d.access_ts||d.version_date||'')}${(d.access_ts||'')>'2026-10-17'?' <span class="pill warn">after note date</span>':''}</td><td class="num">${d.facts??''}</td>
+   <td class="mono muted">${esc((d.sha256||'').slice(0,12))}…</td><td>${/\.pdf$/i.test(d.file)?src(d.id,'p.1','','View'):''}</td></tr>`).join('')}
+  </table></div></div>
+  <div class="card" style="margin-top:14px"><h3>Source hierarchy applied</h3><div class="muted">1 RHP → 2 official exchange / issuer update → 3 anchor filing → 4 Investment Policy & treasury data → 5 approved, time-stamped snapshot → 6 previous notes and workings (format and logic only, never facts). Where sources disagree the system raises a conflict and suggests the higher-priority value; the reviewer decides.</div></div>`}
+
+function reingest(){nav('docs')}
+function fields(){
+  const t=FIELDTAB;
+  const tabs=[['conflict','Cross-source fields'],['rhp','RHP extraction ('+M.rhp.length+')']].map(([k,l])=>`<button class="btn ${t===k?'on':''}" onclick="FIELDTAB='${k}';fields()">${l}</button>`).join('');
+  let body='';
+  if(t==='conflict'){
+    body=`<div class="tbl"><div class="scroll"><table><tr><th>Field</th><th>Period</th><th class="num">Value used</th><th>Source used</th><th>Other sources</th><th>Status</th><th></th></tr>
+    ${M.fields.map((f,i)=>{const c=f.candidates.find(c=>c.doc_id===String(f.source).split(' ')[0])||f.candidates[0];
+      return `<tr><td><b>${esc(f.label)}</b></td><td class="muted">${esc(f.period)}</td><td class="num"><b>${fmt(f.value,4)}</b> <span class="muted">${esc(f.unit||'')}</span></td>
+      <td>${f.overridden?'<span class="pill info">Reviewer override</span><div class="muted" style="font-size:11.5px">'+esc(f.note)+'</div>':src(c.doc_id,f.page||c.page,c.excerpt,f.source+' '+(f.page||c.page||''))}</td>
+      <td>${f.candidates.filter(x=>x!==c).map(x=>`<div>${src(x.doc_id,x.page,x.excerpt,x.doc_id+' '+x.page)} <span class="muted">${fmt(x.value,4)}</span></div>`).join('')||'<span class="muted">—</span>'}</td>
+      <td>${f.conflict?(/selected by reviewer/.test(f.source)?pill('Resolved'):pill('Open')):f.overridden?pill('Overridden'):pill('OK')}</td>
+      <td><button class="btn sm" onclick="ovr(${i})">Override</button></td></tr>`}).join('')}</table></div></div>`;
+  } else {
+    body=`<div class="flt"><input class="f" placeholder="Filter fields…" oninput="filt(this.value)"></div><div class="tbl"><div class="scroll"><table id="rt"><tr><th>Category</th><th>Field</th><th>Period</th><th class="num">Value</th><th>Unit</th><th>Citation</th><th class="num">Conf.</th><th>Status</th></tr>
+    ${M.rhp.map(r=>`<tr><td class="muted">${esc(r.category)}</td><td><b>${esc(r.field)}</b></td><td class="muted">${esc(r.period)}</td><td class="num">${fmt(r.value,4)}</td><td class="muted">${esc(r.unit)}</td><td>${src('RHP',r.page,r.excerpt,'RHP '+r.page)}</td><td class="num">${fmt(r.confidence)}</td><td>${pill(r.status)}</td></tr>`).join('')}</table></div></div>`;
+  }
+  $('#view').innerHTML=`<div class="tabs">${tabs}</div>${body}`}
+function filt(q){q=q.toLowerCase();document.querySelectorAll('#rt tr').forEach((tr,i)=>{if(i)tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none'})}
+function ovr(i){const f=M.fields[i];
+  modal(`<h4>Override: ${esc(f.label)}</h4><div class="muted">Current ${fmt(f.value,4)} ${esc(f.unit||'')} from ${esc(f.source)}. Overrides are logged with your name and reason, and flow into every calculation on regenerate.</div>
+  <label class="lbl">New value</label><input class="f" id="ov-v" value="${esc(f.value)}"><label class="lbl">Reason (required)</label><textarea class="f" id="ov-r"></textarea>
+  <div class="row" style="margin-top:14px;justify-content:flex-end">${f.overridden?'<button class="btn" id="ov-c">Clear override</button>':''}<button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="ov-s">Save override</button></div>`);
+  $('#ov-s').onclick=async()=>{await api('/api/override',{concept:f.concept,period:f.period,value:$('#ov-v').value,reason:$('#ov-r').value});closeModal();toast('Override saved');load()};
+  if($('#ov-c'))$('#ov-c').onclick=async()=>{await api('/api/override',{concept:f.concept,period:f.period,clear:true,reason:$('#ov-r').value||'cleared'});closeModal();load()}}
+
+function conflicts(){
+  const res=Object.fromEntries(M.fields.filter(f=>f.conflict).map(f=>[f.concept+'|'+f.period,f]));
+  $('#view').innerHTML=`<div class="muted" style="margin-bottom:12px">Every disagreement between sources is shown with all values and pages. The suggestion follows the source hierarchy; the reviewer chooses and records why.</div>`+
+  M.conflicts.map((c,i)=>{const f=res[c.concept+'|'+c.period]; const done=f&&/selected by reviewer/.test(f.source);
+   return `<div class="conf"><div class="hd"><b>${esc(c.label)}</b><span class="muted">${esc(c.period)}</span>${pill(c.kind)}${c.severity==='High'?pill('High'):''}${c.after_note_date.length?'<span class="pill warn">data after note date</span>':''}<span style="flex:1"></span>${done?pill('Resolved')+` <span class="muted" style="font-size:12px">${fmt(f.value,4)} · ${esc(f.note)}</span>`:pill('Open')}</div>
+   <div class="bd">${c.values.map((v,j)=>`<label class="opt" id="o${i}_${j}"><input type="radio" name="r${i}" value="${j}" ${v.doc_id===c.suggested_doc?'checked':''}>
+     <div><b>${esc(v.doc_id)}</b> <span class="chip">P${v.priority}</span></div><div class="num big"><b>${fmt(v.value,4)}</b></div>
+     <div class="muted" style="font-size:12px">${esc((v.excerpt||'').slice(0,120))}</div><div>${src(v.doc_id,v.page,v.excerpt,v.page)}</div></label>`).join('')}
+     ${c.note?`<div class="muted" style="font-size:12px;margin:8px 8px 0">${esc(c.note)}</div>`:''}
+     <div class="row" style="margin-top:10px"><input class="f" id="why${i}" placeholder="Rationale for the selected value (required)" value="${done?esc(f.note):''}"><button class="btn tl" onclick="resolveC(${i})">${done?'Update':'Resolve'}</button></div></div></div>`}).join('')}
+async function resolveC(i){const c=M.conflicts[i];const j=+document.querySelector(`input[name=r${i}]:checked`).value;const v=c.values[j];
+  await api('/api/resolve',{concept:c.concept,period:c.period,doc_id:v.doc_id,value:v.value,page:v.page,reason:$('#why'+i).value});toast('Resolved: '+c.label);load()}
+
+function calcs(){
+  const rows=M.metrics.concat(M.calcs);
+  $('#view').innerHTML=`<div class="muted" style="margin-bottom:12px">All arithmetic is done by code from cited inputs (never by the language model). Results are kept unrounded and compared with any official figure.</div>
+  <div class="flt"><input class="f" placeholder="Filter…" oninput="filt2(this.value)"></div>
+  <div class="tbl"><div class="scroll"><table id="ct"><tr><th>Metric</th><th>Period</th><th>Formula</th><th>Inputs (with source)</th><th class="num">Result</th><th class="num">Official</th><th>Check</th></tr>
+  ${rows.map(c=>`<tr><td><b>${esc(c.metric)}</b>${c.note?`<div class="muted" style="font-size:11.5px">${esc(c.note)}</div>`:''}</td><td class="muted">${esc(c.period)}</td><td class="mono">${esc(c.formula)}</td><td style="font-size:12px;max-width:380px">${esc(c.inputs)}</td>
+  <td class="num"><b>${fmt(c.result,4)}</b> <span class="muted">${esc(c.unit)}</span></td><td class="num">${c.disclosed!=null?fmt(c.disclosed,4):'<span class="muted">—</span>'}</td><td>${c.check_vs_disclosed&&c.check_vs_disclosed!=='—'?pill(c.check_vs_disclosed):''}</td></tr>`).join('')}</table></div></div>`}
+function filt2(q){q=q.toLowerCase();document.querySelectorAll('#ct tr').forEach((tr,i)=>{if(i)tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none'})}
+
+function policy(){
+  const S=M.summary, b=M.bank;
+  const bst=x=>x.value==null?'<span class="pill bad">Missing</span>':/Example/.test(x.note||'')?'<span class="pill info">Example</span>':/Pre-filled/.test(x.source)?pill('To confirm'):pill('Confirmed');
+  const bi=(k,l)=>`<tr><td>${l}</td><td class="num"><b>${b[k].value==null?'—':'₹'+fmt(b[k].value)+' cr'}</b></td><td style="font-size:12px">${bst(b[k])} <span class="muted">${esc(b[k].value==null?'not supplied':b[k].source)}</span></td><td><button class="btn sm" onclick="bankIn('${k}','${l}',${b[k].value})">Edit</button></td></tr>`;
+  $('#view').innerHTML=`
+  ${!S.policy_supplied?`<div class="banner warn" style="margin-bottom:14px"><div class="ic">!</div><div style="flex:1"><b>${S.example_rules?'Example policy rules – illustration only':'No Investment Policy extract supplied'}</b>${S.example_rules?'This hosted demo never holds a bank’s real policy. The thresholds below are illustrative; the local version reads the bank’s scanned policy extract and links every rule to its clause.':'Rules come from the configuration file without clause evidence; the conclusion stays blocked.'}</div></div>`:`
+  <div class="banner ${S.policy_version_confirmed?'ok':'warn'}" style="margin-bottom:14px"><div class="ic">${S.policy_version_confirmed?'✓':'!'}</div><div style="flex:1"><b>${S.policy_version_confirmed?'Policy version confirmed by reviewer':'Policy version / approval date not stated on the supplied extract'}</b>${S.policy_version_confirmed?'Automated compliance conclusion enabled.':'The rules are applied, but the overall conclusion stays blocked until a reviewer confirms this is the latest approved version.'}</div>
+    <button class="btn" onclick="polv(${!S.policy_version_confirmed})">${S.policy_version_confirmed?'Withdraw confirmation':'Confirm version'}</button></div>`}
+  <div class="grid g2" style="margin-bottom:14px">
+   <div class="card"><h3>Limits and headroom <span class="muted">₹ crore</span></h3>
+    ${M.limits.map(l=>{const u=l.post_cr/l.cap_cr*100;return `<div style="margin:10px 0 14px"><div class="row"><b style="flex:1">${esc(l.limit)}</b>${pill(l.status)}</div>
+      <div class="bar" style="margin:7px 0 5px;height:10px"><i style="width:${Math.min(100,(l.existing_cr||0)/l.cap_cr*100)}%;background:#94A3B8"></i><i style="left:${(l.existing_cr||0)/l.cap_cr*100}%;width:${l.proposed_cr/l.cap_cr*100}%;background:${u>95?'var(--amber)':'var(--teal)'}"></i></div>
+      <div class="muted" style="font-size:12px">Cap ${fmt(l.cap_cr)} (${esc(l.basis)}) · existing ${fmt(l.existing_cr||0)} · application ${fmt(l.proposed_cr)} · <b style="color:var(--ink)">headroom ${fmt(l.headroom_cr)}</b></div></div>`}).join('')}</div>
+   <div class="card"><h3>Bank-internal inputs <span class="muted">not in any supplied bank source — reviewer confirms</span></h3>
+    <table>${bi('networth_cr','Net worth (previous audited)')}${bi('paidup_reserves_cr','Paid-up capital & reserves')}${bi('mainboard_exposure_cr','Existing mainboard IPO exposure')}${bi('application_cr','Proposed application')}${bi('existing_cme_cr','Existing capital-market exposure')}</table>
+    <div class="muted" style="font-size:12px;margin-top:8px">Application = ${fmt(M.app_shares)} shares at ₹${fmt(M.summary.price_high)} (lot ${fmt(M.summary.lot)}) · stop-loss ₹${fmt(M.stop_loss)}.</div></div>
+  </div>
+  <div class="tbl"><table><tr><th>ID</th><th>Rule</th><th>Threshold</th><th>Actual</th><th>Status</th><th>Clause</th></tr>
+  ${M.policy.map(p=>`<tr><td class="mono">${p.id}</td><td><b>${esc(p.rule)}</b></td><td style="font-size:12px">${esc(p.threshold)}</td><td style="font-size:12px">${esc(p.actual)}${p.note?`<div class="muted">${esc(p.note)}</div>`:''}</td><td>${pill(p.status)}</td>
+   <td>${S.policy_supplied&&p.clause_pdf_page?src('POLICY','pdf '+p.clause_pdf_page,p.clause_excerpt,(String(p.clause||'').match(/p\.\d+/)||['clause'])[0]):'<span class="muted" style="font-size:12px">'+(S.example_rules?'Example rule':'No clause')+'</span>'}</td></tr>`).join('')}</table></div>`}
+function bankIn(k,l,v){modal(`<h4>${esc(l)}</h4><div class="muted">Enter the current figure from the bank's records. Logged in the audit trail.</div><label class="lbl">Value (₹ crore)</label><input class="f" id="bi-v" value="${v}"><label class="lbl">Reference</label><input class="f" id="bi-r" placeholder="e.g. Audited FY26 balance sheet / Treasury MIS 16-Oct-2026">
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="bi-s">Save</button></div>`);
+  $('#bi-s').onclick=async()=>{const key=k==='existing_cme_cr'?null:k; if(!key){await api('/api/override',{concept:'existing_cme_cr',period:'Offer',value:$('#bi-v').value,reason:$('#bi-r').value||'reviewer input'})} else await api('/api/bank_input',{key,value:$('#bi-v').value,reason:$('#bi-r').value});closeModal();toast('Saved');load()}}
+function polv(c){modal(`<h4>${c?'Confirm Investment Policy version':'Withdraw confirmation'}</h4><label class="lbl">Version / approval reference (required)</label><input class="f" id="pv-r" placeholder="e.g. Investment Policy FY27, Board approval 24-Apr-2026">
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="pv-s">Save</button></div>`);
+  $('#pv-s').onclick=async()=>{await api('/api/policy_version',{confirmed:c,reason:$('#pv-r').value});closeModal();load()}}
+
+function scen(){
+  const a=M.anchor, cats=Object.entries(a.by_category), cols=['#0F766E','#1D4ED8','#7C3AED','#B45309','#64748B'];
+  $('#view').innerHTML=`<div class="grid g2">
+  <div class="card"><h3>Allotment under QIB oversubscription <span class="muted">₹${fmt(M.bank.application_cr.value)} cr application</span></h3>
+   <table><tr><th class="num">Oversub.</th><th class="num">Allotment ₹ cr</th><th class="num">Shares</th><th class="num">% post-issue</th><th>Holding &lt; 1%</th><th>≤ ₹50 cr</th></tr>
+   ${M.scenarios.map(s=>`<tr><td class="num"><b>${s.oversubscription_x}×</b></td><td class="num">${fmt(s.allotment_cr)}</td><td class="num">${fmt(s.allotment_shares)}</td><td class="num">${fmt(s.holding_pct)}%</td><td>${pill(s.holding_ok?'Pass':'Fail')}</td><td>${pill(s.concentration_ok?'Pass':'Fail')}</td></tr>`).join('')}</table>
+   <div class="muted" style="font-size:12px;margin-top:10px">Break-even: holding &lt; ${M.summary.hold_max}% from ${fmt(M.x_hold)}×; allotment ≤ ₹${M.summary.conc_cr} cr from ${fmt(M.x_conc)}×. Free float ${fmt(M.free_float.bank_method)}% (bank method) · ${fmt(M.free_float.strict)}% excluding anchor lock-in.</div></div>
+  <div class="card"><h3>Anchor book <span class="muted">${a.investors} investors · ₹${fmt(a.total_value_cr)} cr · ${esc(a.value_check)}</span></h3>
+   <div class="bar" style="height:16px;margin:6px 0 12px">${(()=>{let x=0;return cats.map(([k,v],i)=>{const h=`<i style="left:${x}%;width:${v.pct}%;background:${cols[i%5]}"></i>`;x+=v.pct;return h}).join('')})()}</div>
+   <table>${cats.map(([k,v],i)=>`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${cols[i%5]};margin-right:7px"></span>${esc(k)}</td><td class="num">${v.investors}</td><td class="num">${fmt(v.shares)}</td><td class="num"><b>${fmt(v.pct)}%</b></td></tr>`).join('')}</table>
+   <div class="kv" style="margin-top:12px"><div>Mutual funds</div><div><b>${fmt(a.mf_pct)}%</b> through ${a.mf_schemes} schemes</div><div>Domestic institutional</div><div>${fmt(a.domestic_institutional_pct)}%</div><div>Top-5 / Top-10</div><div>${fmt(a.top5_pct)}% / ${fmt(a.top10_pct)}%</div><div>Source</div><div>${src('ANCHOR','p.1','','Anchor allocation letter, 14-Oct-2026')}</div></div></div></div>`}
+
+function recon(){
+  $('#view').innerHTML=`<div class="muted" style="margin-bottom:12px">The bank's previous IC note and working were used as the format reference (priority 6). Re-deriving them from the source pack surfaced these differences; they are listed for acknowledgement, not silently corrected.</div>
+  <div class="tbl"><div class="scroll"><table><tr><th>Item</th><th>Previous note / working</th><th>System (from sources)</th><th>Classification</th><th>Explanation</th></tr>
+  ${M.recon.map(r=>`<tr><td><b>${esc(r.item)}</b><div class="muted" style="font-size:11.5px">${esc(r.where)}</div></td><td style="font-size:12.5px">${esc(r.sample_value)}</td><td style="font-size:12.5px"><b>${esc(r.system_value)}</b><div class="muted" style="font-size:11.5px">${esc(r.system_source)}</div></td><td>${pill(r.classification)}</td><td style="font-size:12.5px;max-width:420px">${esc(r.explanation)}</td></tr>`).join('')}</table></div></div>`}
+
+function exc(){
+  const types=['Open','Resolved','Accepted','Closed','All'];
+  const list=M.exceptions.filter(e=>EXCF==='All'||e.status===EXCF);
+  $('#view').innerHTML=`<div class="tabs">${types.map(t=>`<button class="btn ${EXCF===t?'on':''}" onclick="EXCF='${t}';exc()">${t} (${t==='All'?M.exceptions.length:M.exceptions.filter(e=>e.status===t).length})</button>`).join('')}</div>
+  <div class="tbl"><div class="scroll"><table><tr><th>ID</th><th>Severity</th><th>Type</th><th>Item</th><th>Detail</th><th>Source</th><th>Action</th><th></th></tr>
+  ${list.map(e=>`<tr><td class="mono">${e.id}</td><td>${pill(e.severity)}</td><td style="font-size:12.5px">${esc(e.type)}</td><td><b>${esc(e.field)}</b></td><td style="font-size:12.5px;max-width:380px">${esc(e.detail)}${e.resolution?`<div style="margin-top:4px">${pill(e.status)} <span class="muted">${esc(e.resolution)} — ${esc(e.resolved_by)}</span></div>`:''}</td>
+  <td style="font-size:12px" class="muted">${esc(e.source)}</td><td style="font-size:12px">${esc(e.action)}</td>
+  <td>${e.key.startsWith('conflict|')?`<button class="btn sm" onclick="nav('conflicts')">Resolve</button>`:e.key==='policy|version'?`<button class="btn sm" onclick="nav('policy')">Confirm</button>`:`<button class="btn sm" onclick="exAct('${esc(e.key)}','${esc(e.field)}')">${e.status==='Open'?'Act':'Edit'}</button>`}</td></tr>`).join('')||'<tr><td colspan=8 class="empty">Nothing here</td></tr>'}</table></div></div>`}
+function exAct(k,f){modal(`<h4>${esc(f)}</h4><label class="lbl">Outcome</label><select class="f" id="ex-s"><option>Accepted</option><option>Resolved</option><option>Open</option></select><label class="lbl">Note (shown in the IC note and audit trail)</label><textarea class="f" id="ex-n"></textarea>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="ex-b">Save</button></div>`);
+  $('#ex-b').onclick=async()=>{await api('/api/exception',{key:k,status:$('#ex-s').value,note:$('#ex-n').value});closeModal();load()}}
+
+function review(){
+  const S=M.summary, ap=M.approvals;
+  $('#view').innerHTML=`<div class="grid g2"><div>
+   <div class="card" style="margin-bottom:14px"><h3>Section approvals <span class="muted">${S.approved}/${S.sections}</span></h3>
+   ${M.sections.map(s=>`<div class="sect"><div class="nm">${esc(s)}</div>${ap[s]?`<span class="muted" style="font-size:12px">${esc(ap[s].user)} · v${ap[s].version} · ${esc(ap[s].ts.slice(0,16).replace('T',' '))}</span>${pill('Approved')}<button class="btn sm" onclick="appr('${s}',true)">Revoke</button>`:`${pill('Pending')}<button class="btn sm tl" onclick="appr('${s}')">Approve</button>`}</div>`).join('')}
+   <div class="muted" style="font-size:12px;margin-top:8px">The recommendation and amount are written by the reviewer in the IC note; the system never recommends investing.</div></div></div>
+  <div><div class="card" style="margin-bottom:14px"><h3>Generate the IC pack</h3>
+   <div class="muted" style="margin-bottom:12px">Regenerating applies every resolution, override and bank input, recalculates, re-tests policy and writes a new version. Earlier versions are kept.</div>
+   <button class="btn pri" onclick="regen()">Regenerate as v${S.version+1}</button></div>
+   <div class="card"><h3>Outputs</h3>${M.outputs.length?`<table>${M.outputs.map(o=>`<tr><td>${esc(o)}</td><td style="text-align:right"><a class="btn sm" href="/api/download/${encodeURIComponent(o)}">Download</a></td></tr>`).join('')}</table>`:'<div class="empty">No outputs yet — regenerate to create v'+(S.version+1)+'</div>'}</div></div></div>`}
+async function appr(s,rev){await api('/api/approve',{section:s,revoke:!!rev});load()}
+async function regen(){if(!M){toast('Process the documents first');return}const b=$('#regen');b.innerHTML='<span class="spin"></span> Generating…';b.disabled=true;
+  try{const r=await api('/api/regenerate',{note:'Regenerated from reviewer workbench'});toast(`v${r.version} generated in ${r.seconds.total}s`);await load();nav('review')}finally{b.textContent='Regenerate outputs';b.disabled=false}}
+$('#regen').onclick=regen;
+
+function audit(){
+  $('#view').innerHTML=`<div class="row" style="margin-bottom:12px"><div class="muted" style="flex:1">Every ingestion, extraction and reviewer action with time, actor, before/after and reason.</div><a class="btn" href="/api/audit.csv">Export CSV</a></div>
+  <div class="card" style="margin-bottom:14px"><h3>Reviewer actions</h3><table><tr><th>Time</th><th>User</th><th>Action</th><th>Object</th><th>Before</th><th>After</th><th>Reason</th><th>Ver.</th></tr>
+  ${M.history.map(h=>`<tr><td class="mono">${esc(h.ts.slice(0,19).replace('T',' '))}</td><td>${esc(h.user)}</td><td><b>${esc(h.action)}</b></td><td class="mono">${esc(h.object)}</td><td>${esc(h.before??'')}</td><td>${esc(h.after??'')}</td><td>${esc(h.reason)}</td><td>v${h.version}</td></tr>`).join('')||'<tr><td colspan=8 class="empty">No reviewer actions yet</td></tr>'}</table></div>
+  <div class="card"><h3>System log <span class="muted">latest ${M.audit_ingest.length}</span></h3><table><tr><th>Time</th><th>Actor</th><th>Action</th><th>Object</th><th>Detail</th></tr>
+  ${M.audit_ingest.slice().reverse().map(a=>`<tr><td class="mono">${esc(String(a.ts).slice(0,19).replace('T',' '))}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td class="mono">${esc(a.object_id)}</td><td class="muted" style="font-size:12px">${esc(a.reason)}</td></tr>`).join('')}</table></div>`}
+
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v&&v!==VIEW){VIEW=v;render()}});
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+data/inputs/
+data/cache/
+data/state.json*
+out/
+.git/
+**/__pycache__/
+.pytest_cache/
+*.bak
+docs/*.docx

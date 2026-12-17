@@ -4,7 +4,7 @@ import re
 from .core import FieldRecord, numbers_in, parse_num
 
 P4 = ["Q1 FY27 (3M to 30-Jun-26)", "FY26", "FY25", "FY24"]
-SRC = "Tonbo_RHP.pdf"
+SRC = "RHP.pdf"
 
 def find_pages(doc, anchor, start=1, first_only=True):
     hits = [i + 1 for i, t in enumerate(doc["pages"]) if i + 1 >= start and re.search(anchor, t, re.I | re.S)]
@@ -20,7 +20,7 @@ class Extractor:
         self.records = []
 
     def add(self, **kw):
-        kw.setdefault("source_file", SRC)
+        kw.setdefault("source_file", getattr(self.doc.get("meta"), "file", None) or SRC)
         r = FieldRecord(**kw)
         self.records.append(r)
         self.reg.log("extractor", "extract", f"{r.field_id}|{r.period}", after=r.value,
@@ -88,14 +88,59 @@ class Extractor:
 def to_int(s):
     return int(s.replace(",", ""))
 
+MON = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august", "september",
+                                    "october", "november", "december"], 1)}
+
+
+def detect_periods(E, anchor):
+    """Read the column headers of the summary P&L. Internal slots stay [stub, FY0, FY-1, FY-2];
+    the labels shown to people come from the document. Returns (slots_present, labels)."""
+    pg = find_pages(E.doc, anchor)
+    ident = {P4[0]: P4[0], "FY26": "FY26", "FY25": "FY25", "FY24": "FY24"}
+    if not pg:
+        return P4, ident
+    t = E.doc["pages"][pg[0] - 1]
+    i = t.lower().find(anchor.lower()[:40]); head = t[i:i + 900] if i >= 0 else t[:900]
+    head = head.split("\n")
+    head = "\n".join(l for l in head[:8])
+    years = [int(y) for y in re.findall(r"\b(20\d\d)\b", head)]
+    ends = re.findall(r"ended\s+(\w+)\s+(\d{1,2})", head, re.I)
+    stub = next((e for e in ends if e[0].lower() in MON and e[0].lower() != "march"), None) if re.search(r"period", head, re.I) else None
+    if not years:
+        return P4, ident
+    fy = []  # first run of consecutive descending financial years
+    for y in years:
+        if not fy or y == fy[-1] - 1: fy.append(y)
+        elif len(fy) < 3: fy = [y]
+        if len(fy) == 3: break
+    if stub and len(fy) == 3:
+        rest = [y for y in years if y not in fy] or [fy[0]]
+        sy = max(rest)
+        mon = MON[stub[0].lower()]; months = (mon - 3) % 12 or 12
+        fq = sy + 1 if mon > 3 else sy
+        stub_lbl = f"{months}M FY{fq % 100:02d} (to {int(stub[1]):02d}-{stub[0][:3].title()}-{sy % 100:02d})"
+        labels = {P4[0]: stub_lbl}
+        for slot, y in zip(["FY26", "FY25", "FY24"], fy):
+            labels[slot] = f"FY{y % 100:02d}"
+        if labels == {P4[0]: "3M FY27 (to 30-Jun-26)", "FY26": "FY26", "FY25": "FY25", "FY24": "FY24"}:
+            return P4, ident  # reference case: keep the established labels
+        return P4, labels
+    fy = years[:3]
+    labels = {P4[0]: "—"}
+    for slot, y in zip(["FY26", "FY25", "FY24"], fy):
+        labels[slot] = f"FY{y % 100:02d}"
+    return P4[1:1 + len(fy)], labels
+
+
 def run_extraction(reg):
     E = Extractor(reg)
     PL = r"Summary of restated consolidated statement of profit and loss"
+    slots, E.period_labels = detect_periods(E, PL)
     BS = r"Summary of restated consolidated statement of assets and liabilities"
     sec_pl, sec_bs = "Summary Financial Information – P&L", "Summary Financial Information – Assets & Liabilities"
 
     # Issuer / issue
-    E.single("issuer_name", "Issuer name", "Issuer", "text", r"\n\s*(TONBO IMAGING INDIA LIMITED)\s*\n", "Cover page")
+    E.single("issuer_name", "Issuer name", "Issuer", "text", r"\n\s*([A-Z][A-Z0-9&.,'()\- ]{3,90}?LIMITED)\s*\n", "Cover page")
     E.single("cin", "Corporate Identity Number", "Issuer", "text", r"CORPORATE IDENTITY NUMBER:\s*(\S+)", "Cover page")
     E.single("promoters", "Promoters", "Issuer", "text", r"OUR PROMOTERS:\s*([^\n]+)", "Cover page")
     E.single("face_value", "Face value per share", "Issue", "₹", r"face value of ₹(\d+) each", "Cover page", conv=float)
@@ -108,7 +153,7 @@ def run_extraction(reg):
     E.single("post_shares", "Equity shares after the Offer", "Issue", "shares",
              r"PAID-UP SHARE CAPITAL AFTER THE OFFER\*?\s*\n\s*1\.\s+([\d,]+) Equity Shares", "Capital Structure", conv=to_int)
     E.single("listing", "Proposed listing", "Issue", "text", r"listed on the Stock Exchanges, being (BSE Limited.*?NSE”?\)?)", "Cover page",
-             conv=lambda s: "BSE and NSE (NSE designated)")
+             conv=lambda s: (lambda t: t + ")" * (t.count("(") - t.count(")")))(" ".join(s.replace("”", "").replace("“", "").split())))
     E.placeholder("price_band", "Price band", "Issue", "₹/share", r"price band \(₹\[●\]\)|Price Band of ₹\[●\]|lower end of the\s+price band \(₹\[●\]\)",
                   "Capital Structure", "Critical", "RHP shows [●]; needs dated price-band advertisement snapshot")
     E.placeholder("issue_size_inr", "Offer size in ₹", "Issue", "₹ million", r"aggregating to ₹\[●\]\s*million", "Cover page", "Critical",
@@ -132,7 +177,7 @@ def run_extraction(reg):
             ("eps_basic", "Basic EPS", r"^\s*Basic earnings per share"),
             ("eps_diluted", "Diluted EPS", r"^\s*Diluted earnings per share")]
     for fid, name, lab in rows:
-        E.row(fid, name, "Financials – P&L", "₹/share" if "eps" in fid else "₹ million", PL, lab, sec_pl)
+        E.row(fid, name, "Financials – P&L", "₹/share" if "eps" in fid else "₹ million", PL, lab, sec_pl, periods=slots)
 
     # Financials – balance sheet (summary, spans two pages)
     rows = [("share_capital", "Equity share capital", r"^\s*-Equity Share Capital"),
@@ -150,7 +195,7 @@ def run_extraction(reg):
             ("total_liab", "Total liabilities", r"^\s*Total Liabilities\s"),
             ("total_eq_liab", "Total equity and liabilities", r"^\s*Total Equity and Liabilities")]
     for fid, name, lab in rows:
-        E.row(fid, name, "Financials – Balance sheet", "₹ million", BS, lab, sec_bs, span=3)
+        E.row(fid, name, "Financials – Balance sheet", "₹ million", BS, lab, sec_bs, span=3, periods=slots)
 
     # Second source: full restated statement (used for cross-source validation)
     RS = r"RESTATED CONSOLIDATED STATEMENT OF PROFIT AND LOSS"
@@ -158,11 +203,12 @@ def run_extraction(reg):
                            ("total_income@restated", "Total income", r"^\s*Total Income\s"),
                            ("pat@restated", "Restated profit after tax (PAT)", r"^\s*Restated Profit / \(Loss\) for the period")]:
         E.row(fid, name, "Financials – cross-source", "₹ million", RS, lab, "Restated Consolidated Financial Statements", start=300)
-    hdr = find_pages(E.doc, RS, 300)[0]
+    hdrs = find_pages(E.doc, RS, 300)
+    hdr = hdrs[0] if hdrs else 1
     head = E.doc["pages"][hdr - 1][:1500]
-    if re.search(r"Consolidated\s+Standalone", head):
+    if hdrs and re.search(r"Consolidated\s+Standalone", head):
         E.add(field_id="basis_of_prep", field="Basis of preparation by period", category="Financials – cross-source",
-              period="All", value="Q1 FY27 & FY26: Consolidated; FY25 & FY24: Standalone", unit="text",
+              period="All", value="Columns mix consolidated and standalone statements (see RHP column headers)", unit="text",
               pdf_page=hdr, printed_page=E.doc["printed"][hdr - 1], section="Restated Consolidated Financial Statements",
               excerpt=ex(re.search(r"Consolidated\s+Standalone", head).group(0) + " (column headers)"), confidence=0.95,
               status="Extracted")
@@ -185,14 +231,15 @@ def run_extraction(reg):
     # Valuation – industry P/E and peers
     E.single("ind_pe_avg@disc", "Industry P/E – average (disclosed)", "Valuation", "x", r"P/E Ratio#\s+Lowest\s+[\d.]+\s+Average\s+([\d.]+)", "Basis for Offer Price", conv=float, start=140)
     E.single("ind_pe_low@disc", "Industry P/E – lowest (disclosed)", "Valuation", "x", r"P/E Ratio#\s+Lowest\s+([\d.]+)", "Basis for Offer Price", conv=float, start=140)
-    pg = find_pages(E.doc, r"Comparison of accounting ratios with listed industry peers\s*\n\s*Name of", 140)[0]
-    for line in E.doc["pages"][pg - 1].splitlines():
+    pgs = find_pages(E.doc, r"Comparison of accounting ratios with listed industry peers\s*\n\s*Name of", 140)
+    pg = pgs[0] if pgs else None
+    for line in (E.doc["pages"][pg - 1].splitlines() if pg else []):
         m = re.match(r"^\s*(\S.*?)\s{2,}(Consolidated|Standalone)\s+(.*)$", line)
         if m and "Our" not in m.group(1):
             nums = [parse_num(t) for t in numbers_in(m.group(3))]
             if len(nums) >= 8:
                 E.add(field_id=f"peer_pe|{m.group(1).strip()}", field=f"Peer P/E – {m.group(1).strip()}…", category="Valuation",
-                      period="Close 7-Oct-26", value=nums[3], unit="x", pdf_page=pg, printed_page=E.doc["printed"][pg - 1],
+                      period="As disclosed in RHP", value=nums[3], unit="x", pdf_page=pg, printed_page=E.doc["printed"][pg - 1],
                       section="Basis for Offer Price – peers", excerpt=ex(line), confidence=0.9, status="Extracted",
                       notes="peer name continues on next lines")
 
