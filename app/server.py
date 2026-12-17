@@ -246,6 +246,7 @@ def load_sample(request: Request):
     st = new_state()
     for k, v in EXAMPLE_BANK.items():
         st["bank_inputs"][k] = {"value": v, "reason": "Example bank figure for the demo – replace with real figures", "user": "Demo", "ts": now()}
+    st["overrides"]["existing_cme_cr|Offer"] = {"value": 1000.0, "reason": "Example bank figure for the demo – replace with real figures", "user": "Demo", "ts": now()}
     save_state(w, st); w["pack"] = None; w["sample"] = True
     return {"ok": True}
 
@@ -491,6 +492,7 @@ def reset(request: Request):
             st = new_state()
             for k, v in EXAMPLE_BANK.items():
                 st["bank_inputs"][k] = {"value": v, "reason": "Example bank figure for the demo – replace with real figures", "user": "Demo", "ts": now()}
+            st["overrides"]["existing_cme_cr|Offer"] = {"value": 1000.0, "reason": "Example bank figure for the demo – replace with real figures", "user": "Demo", "ts": now()}
             save_state(w, st)
     return {"ok": True}
 

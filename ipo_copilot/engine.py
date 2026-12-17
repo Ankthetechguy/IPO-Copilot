@@ -215,7 +215,7 @@ def run_engine(pack, state=None):
     # ---- limits
     L = []
     def lim(rid, name, cap, existing, proposed, basis):
-        if cap is None or proposed is None:
+        if cap is None or proposed is None or existing is None:
             L.append({"id": rid, "limit": name, "basis": basis, "cap_cr": cap, "existing_cr": existing, "proposed_cr": proposed,
                       "post_cr": None, "headroom_cr": None, "utilisation_pct": None, "status": "Manual review – input missing"}); return
         post_e = (existing or 0) + proposed

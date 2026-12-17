@@ -290,7 +290,7 @@ function overview(){
   <div class="banner ${blocked||S.high_open?'warn':'ok'}" style="margin-bottom:16px"><div class="ic">${blocked||S.high_open?'!':'✓'}</div>
     <div><b>${esc(S.conclusion)}</b>${S.conflicts_open?`${S.conflicts_open} source conflict(s) still open · `:''}${S.exceptions_open} open exception(s), ${S.high_open} high · ${S.approved}/${S.sections} sections approved. The system supports the decision; it does not approve or execute the investment.</div></div>
   <div class="grid g6" style="margin-bottom:14px">
-    ${kp(S.docs,'Source documents','RHP, NSE, ads, anchor, rating, policy, treasury, portals')}
+    ${kp(S.docs,'Source documents',[...new Set(M.docs.filter(d=>d.file).map(d=>({rhp:'RHP',nse_info:'NSE',nse_postanchor:'NSE',price_ad:'ads',price_ad_other:'ads',anchor:'anchor',rating:'rating',policy:'policy',cme:'treasury',snap_chittorgarh:'portals',snap_ipomatrix:'portals',snapshot:'portals',sample_note:'previous note',sample_working:'previous working'})[d.reader]).filter(Boolean))].join(', '))}
     ${kp(S.facts,'Cited facts','each with document + page')}
     ${kp(`${S.conflicts-S.conflicts_open}/${S.conflicts}`,'Conflicts resolved','never chosen silently')}
     ${kp(`${S.calc_checks}`,'Calculations match official figures',S.calc_mismatch?`${S.calc_mismatch} mismatch`:'0 mismatches')}
@@ -302,7 +302,7 @@ function overview(){
       <div class="st"><div class="who2 code">Code</div><b>Ingest &amp; register</b><span>${S.docs} files · type detected from content · hash · owner · timestamp</span></div>
       <div class="st"><div class="who2 ai">AI / parser</div><b>Read &amp; cite</b><span>values with page + excerpt; confidential files local only</span></div>
       <div class="st"><div class="who2 code">Code</div><b>Validate &amp; cross-check</b><span>tables add up · ${S.conflicts} conflicts across sources</span></div>
-      <div class="st"><div class="who2 code">Code</div><b>Calculate &amp; test policy</b><span>formulas · limits · 17 clause-grounded rules</span></div>
+      <div class="st"><div class="who2 code">Code</div><b>Calculate &amp; test policy</b><span>formulas · limits · ${M.policy.length} ${S.policy_supplied?'clause-grounded':'example'} rules</span></div>
       <div class="st"><div class="who2 hum">Human</div><b>Review &amp; decide</b><span>resolve · override · approve · regenerate</span></div>
     </div></div>
   <div class="grid g3" style="margin-bottom:14px">
