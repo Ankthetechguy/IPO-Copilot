@@ -340,7 +340,19 @@ def model(request: Request):
     w = ws_of(request)
     with w["lock"]:
         P = need_pack(w); st = load_state(w)
-        R = run_engine(P, st); recon = reconcile(P, R); ex = build_exceptions(P, R, recon)
+        try:
+            R = run_engine(P, st)
+        except Exception as e:
+            traceback.print_exc()
+            raise HTTPException(422, f"This document set could not be analysed ({type(e).__name__}: {str(e)[:160]}). "
+                                     "The readers are tuned to the standard SEBI RHP layout; please send this RHP to the team.")
+        try: recon = reconcile(P, R)
+        except Exception: traceback.print_exc(); recon = []
+        try: ex = build_exceptions(P, R, recon)
+        except Exception as e:
+            traceback.print_exc()
+            ex = [{"id": "EX-ERR", "key": "err|exceptions", "type": "Processing error", "severity": "High", "field": "Exception register",
+                   "detail": f"Could not be built ({type(e).__name__})", "source": "System", "action": "Review manually", "status": "Open", "resolution": "", "resolved_by": ""}]
     I = R["I"]; PL = R.get("period_labels", {}); lab = lambda p: PL.get(p, p)
     groups = {}
     for f in P["facts"]:

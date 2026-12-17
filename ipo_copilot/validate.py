@@ -83,10 +83,10 @@ def run_validation(E, reg):
     offered = [r.value for r in B.startswith("offered|")]
     full = [r.value for r in B.startswith("offered_full|")]
     ofs = B.v("ofs_shares", "As on RHP date")
-    check("Sum of shares offered (full seller list, p.458) = OFS size", "Offer", [], float(sum(full)), "ofs_shares", ofs, tol=0)
-    if sum(offered) != ofs:
+    check("Sum of shares offered (full seller list) = OFS size", "Offer", [], float(sum(full)), "ofs_shares", ofs, tol=0)
+    if ofs is not None and offered and sum(offered) != ofs:
         exc("Source completeness", "Low", "Selling shareholders (cover table)",
-            f"Cover table lists {len(offered)} sellers totalling {sum(offered):,} shares vs OFS of {ofs:,}; the full list on p.458 has "
+            f"Cover table lists {len(offered)} sellers totalling {sum(offered):,} shares vs OFS of {ofs:,}; the full selling-shareholder list has "
             f"{len(full)} sellers and reconciles exactly.", "RHP cover vs p.458", "Use full list; no reviewer action needed")
     peers = [r.value for r in B.startswith("peer_pe|")]
     if peers:

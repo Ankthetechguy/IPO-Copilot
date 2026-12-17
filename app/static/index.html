@@ -184,7 +184,11 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setT
 async function api(p,b){const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,user:user()})}:{});
   if(!r.ok){const t=await r.text();toast('Error: '+t.slice(0,120));throw t} return r.json()}
 let SES=null, ACK=false, POLL=null;
-async function load(){M=await api('/api/model');SES=await api('/api/session');render()}
+async function load(){
+  const r=await fetch('/api/model');
+  if(!r.ok){SES=await api('/api/session');M=null;VIEW='docs';render();const t=await r.text();let msg=t;try{msg=JSON.parse(t).detail||t}catch(e){}
+    $('#prog').innerHTML=`<div class="banner warn"><div class="ic">!</div><div><b>The review could not be built</b>${esc(msg).slice(0,400)}</div></div>`;return}
+  M=await r.json();SES=await api('/api/session');render()}
 async function boot(){
   SES=await api('/api/session');
   if(SES.processed){await load();return}
@@ -241,7 +245,7 @@ async function startProcess(){
   await api('/api/process',{note_date:nd,use_gemini:gem});
   clearInterval(POLL);
   POLL=setInterval(async()=>{SES=await api('/api/session');if(VIEW==='docs')$('#prog').innerHTML=SES.job?progress(SES.job):'';
-    if(SES.job&&SES.job.status!=='running'){clearInterval(POLL);if(SES.job.status==='done'){await load();toast('Review ready');nav('overview')}else docs()}},900);
+    if(SES.job&&SES.job.status!=='running'){clearInterval(POLL);if(SES.job.status==='done'){await load();if(M){toast('Review ready');nav('overview')}}else docs()}},900);
   SES=await api('/api/session');docs()}
 function nav(v){closeDrawer();VIEW=v;location.hash=v;render();$('main').scrollTop=0}
 document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>nav(a.dataset.v));
@@ -311,11 +315,11 @@ function overview(){
       <tr><td>Market cap (upper)</td><td class="num">₹${fmt(m['Market cap at upper band'].result)} cr</td><td>${pill(m['Market cap at upper band'].check_vs_disclosed)}</td></tr>
       <tr><td>Offer size (upper)</td><td class="num">₹${fmt(m['Offer size at upper band'].result)} cr</td><td>${pill(m['Offer size at upper band'].check_vs_disclosed)}</td></tr>
       <tr><td>Peer median P/E</td><td class="num">${fmt(m['Peer median P/E'].result)}x</td><td class="muted">${fmt(m['Premium / (discount) to peer median'].result)}%</td></tr>
-      <tr><td>EV / EBITDA · P/B</td><td class="num">${fmt(m['EV / EBITDA at upper band'].result)}x · ${fmt(m['Price to book at upper band'].result)}x</td><td></td></tr></table></div>
+      <tr><td>EV / EBITDA · P/B</td><td class="num">${fmt(m['EV / EBITDA at upper band'].result)}x · ${fmt(m['Price to book at upper band'].result)}x</td><td></td></tr></table>${S.price_high==null?'<div class="muted" style="font-size:12px;margin-top:8px">Price band not in the RHP – add the exchange notice or price-band advertisement to value the issue.</div>':''}${m['P/E at upper band'].note?'<div class="muted" style="font-size:12px;margin-top:4px">'+esc(m['P/E at upper band'].note)+'</div>':''}</div>
     <div class="card"><h3>Mainboard IPO limit <span class="muted">${esc((L.limit.match(/\(([^)]*)\)/)||['',''])[1])}</span></h3>
-      <div class="kpi"><div class="v" style="color:${L.headroom_cr<50?'var(--amber)':'var(--teal)'}">₹${fmt(L.headroom_cr)} cr</div><div class="l">headroom left after the ₹${fmt(L.proposed_cr)} cr application</div></div>
+      ${L.headroom_cr==null?`<div class="kpi"><div class="v" style="color:var(--ink3);font-size:20px">Bank figures needed</div><div class="l">Net worth, existing exposure and the proposed amount are bank-internal and are not in public documents.</div></div><div style="margin-top:12px"><button class="btn sm" onclick="nav('policy')">Enter bank figures</button></div></div>`:`<div class="kpi"><div class="v" style="color:${L.headroom_cr<50?'var(--amber)':'var(--teal)'}">₹${fmt(L.headroom_cr)} cr</div><div class="l">headroom left after the ₹${fmt(L.proposed_cr)} cr application</div></div>
       <div class="bar" style="margin:12px 0 6px"><i style="width:${Math.min(100,L.existing_cr/L.cap_cr*100)}%;background:#94A3B8"></i><i style="left:${L.existing_cr/L.cap_cr*100}%;width:${L.proposed_cr/L.cap_cr*100}%;background:var(--amber)"></i></div>
-      <div class="muted" style="font-size:12px">Existing ₹${fmt(L.existing_cr)} cr + application ₹${fmt(L.proposed_cr)} cr of cap ₹${fmt(L.cap_cr)} cr (${fmt(L.post_cr/L.cap_cr*100)}% used)</div></div>
+      <div class="muted" style="font-size:12px">Existing ₹${fmt(L.existing_cr)} cr + application ₹${fmt(L.proposed_cr)} cr of cap ₹${fmt(L.cap_cr)} cr (${fmt(L.post_cr/L.cap_cr*100)}% used)</div></div>`}
     <div class="card"><h3>Policy tests</h3><div style="line-height:2.1">${pol}</div>
       <div class="muted" style="font-size:12px;margin-top:6px">${M.x_hold?`Holding &lt; ${S.hold_max}% needs ≥ ${fmt(M.x_hold)}× QIB oversubscription; allotment ≤ ₹${S.conc_cr} cr needs ≥ ${fmt(M.x_conc)}×.`:'Enter the bank figures on the policy page to size the application.'}</div>
       <div style="margin-top:10px"><button class="btn sm" onclick="nav('policy')">Open policy &amp; limits</button> <button class="btn sm" onclick="nav('conflicts')">Resolve conflicts</button></div></div>

@@ -70,10 +70,11 @@ def build_exceptions(pack, R, recon):
         add("Risk observation", "Medium", f"Interim loss ({lab(P4[0])})", f"PAT loss ₹{-sp / 10:,.2f} cr on revenue ₹{(sr or 0) / 10:,.2f} cr in the interim period (not annualised).",
             f"RHP p.{rr.printed_page}" if rr is not None else "RHP", "Include in IC risk section")
     for e in R["rhp_exceptions"]:
-        if e["type"] == "Risk observation":
-            add("Risk observation", e["severity"], e["field"], e["detail"], e["sources"], e["suggested_action"])
-    add("Data protection", "Info", "Personal data", "Directors' residential addresses (RHP) and an unrelated staff-appraisal sheet in the sample working were not copied into any output.",
-        "RHP p.96; SAMPLE_WORKING Sheet3", "None – recorded for audit", status="Closed")
+        if e["type"] in ("Risk observation", "Processing error"):
+            add(e["type"], e["severity"], e["field"], e["detail"], e["sources"], e["suggested_action"])
+    add("Data protection", "Info", "Personal data", "Directors' residential addresses in the RHP are never extracted"
+        + ("; an unrelated staff-appraisal sheet in the previous working was skipped" if pack["extras"].get("sample_working_info") else "") + ". Nothing of this kind is copied into any output.",
+        "RHP board section" + ("; SAMPLE_WORKING" if pack["extras"].get("sample_working_info") else ""), "None – recorded for audit", status="Closed")
     for r in recon:
         if r["classification"] not in ("Match",):
             add("Reconciliation difference", "Low" if "Template" in r["classification"] else "Medium", r["item"],

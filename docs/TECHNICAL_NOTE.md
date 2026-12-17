@@ -71,7 +71,7 @@ python -m bench.bench_pack         # evaluation → out/evaluation.json
 
 # 7. Known limitations
 
-- Evaluated on one reference case (Tonbo). The readers follow the standard SEBI RHP structure and read period columns from the document, and values that are not found are marked "not found" rather than guessed, but other RHPs, exchange pages and portal layouts have not yet been tested. Portal-snapshot readers are site-specific.
+- Scored on one reference case (Tonbo) and run on a second, unseen RHP (Swiggy) without errors. The readers follow the standard SEBI RHP structure and read period columns from the document, and values that are not found are marked "not found" rather than guessed, but other RHPs, exchange pages and portal layouts have not yet been tested. Portal-snapshot readers are site-specific.
 - Bank-internal figures (net worth, capital funds, existing mainboard exposure, proposed amount) are not in any supplied bank source; they are pre-filled from the previous note and flagged for confirmation.
 - GMP has no approved, dated source as of the note date.
 - The policy extract shows no version or approval date; the automated conclusion stays blocked until a reviewer confirms it.

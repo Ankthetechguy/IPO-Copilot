@@ -28,7 +28,7 @@ class Extractor:
         return r
 
     # ---- table row locator -------------------------------------------------------------
-    def row(self, fid, name, cat, unit, anchor, label, section, periods=P4, span=2, start=1, idx=None):
+    def row(self, fid, name, cat, unit, anchor, label, section, periods=P4, span=2, start=1, idx=None, cols=None, ncols=None):
         pages = find_pages(self.doc, anchor, start)
         if not pages:
             return self.missing(fid, name, cat, unit, section, f"anchor not found: {anchor}")
@@ -39,12 +39,15 @@ class Extractor:
                 if re.search(label, line, re.I):
                     nums = [parse_num(t) for t in numbers_in(line[25:] if idx is None else line)]
                     nums = [n for n in nums if n is not None or True]
-                    if len(nums) >= len(periods):
+                    if len(nums) >= (ncols if cols and ncols else len(periods)):
                         cands.append((pg, line, nums))
         if not cands:
             return self.missing(fid, name, cat, unit, section, f"row '{label}' not found near p.{base}")
         pg, line, nums = cands[0]
-        vals = nums[-len(periods):] if idx is None else [nums[i] for i in idx]
+        if cols and ncols:
+            tail = nums[-ncols:]; vals = [tail[cols[p]] for p in periods]
+        else:
+            vals = nums[-len(periods):] if idx is None else [nums[i] for i in idx]
         conf = 0.98 if len(cands) == 1 else 0.85
         for per, v in zip(periods, vals):
             self.add(field_id=fid, field=name, category=cat, period=per, value=v, unit=unit,
@@ -93,66 +96,84 @@ MON = {m: i for i, m in enumerate(["january", "february", "march", "april", "may
 
 
 def detect_periods(E, anchor):
-    """Read the column headers of the summary P&L. Internal slots stay [stub, FY0, FY-1, FY-2];
-    the labels shown to people come from the document. Returns (slots_present, labels)."""
-    pg = find_pages(E.doc, anchor)
+    """Read the column headers of a summary statement. Internal slots stay [stub, FY0, FY-1, FY-2]; the labels shown to people
+    come from the document, and comparative interim columns (e.g. the same quarter of the previous year) are skipped.
+    Returns (slots_present, labels, colmap, ncols)."""
     ident = {P4[0]: P4[0], "FY26": "FY26", "FY25": "FY25", "FY24": "FY24"}
+    pg = find_pages(E.doc, anchor)
     if not pg:
-        return P4, ident
+        return P4, ident, None, None
     t = E.doc["pages"][pg[0] - 1]
-    i = t.lower().find(anchor.lower()[:40]); head = t[i:i + 900] if i >= 0 else t[:900]
-    head = head.split("\n")
-    head = "\n".join(l for l in head[:8])
+    i = t.lower().find(anchor.lower()[:40]); lines = (t[i:] if i >= 0 else t).split("\n")
+    head = []
+    for l in lines[:14]:
+        if re.match(r"^\s*(Income|Revenue|Assets|Non-current|Equity and|Particulars\s*$)", l, re.I) and head:
+            break
+        head.append(l)
+    head = "\n".join(head)
+    body = "\n".join(head.split("\n")[1:])  # skip the anchor sentence, which may list the dates itself
+    dated = [m for m in re.findall(r"\b(January|February|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s*20\d\d", body, re.I)]
+    nstub = max(len(re.findall(r"\b(?:three|six|nine|\d+)\s+months", head, re.I)), len(dated))
+    stub = next(((m, d) for m, d in re.findall(r"(?:ended|as at)\s+(\w+)\s+(\d{1,2})", head, re.I) if m.lower() in MON and m.lower() != "march"), None)
+    if not nstub and stub:
+        nstub = len([1 for m, d in re.findall(r"as at\s+(\w+)\s+(\d{1,2})", head, re.I) if m.lower() in MON and m.lower() != "march"])
+    if not nstub and stub and re.search(r"\bperiod\b", head, re.I):
+        nstub = 1
+    fiscal = [int(y) for y in re.findall(r"Fiscal\s*(20\d\d)", head, re.I)]
     years = [int(y) for y in re.findall(r"\b(20\d\d)\b", head)]
-    ends = re.findall(r"ended\s+(\w+)\s+(\d{1,2})", head, re.I)
-    stub = next((e for e in ends if e[0].lower() in MON and e[0].lower() != "march"), None) if re.search(r"period", head, re.I) else None
-    if not years:
-        return P4, ident
-    fy = []  # first run of consecutive descending financial years
-    for y in years:
-        if not fy or y == fy[-1] - 1: fy.append(y)
-        elif len(fy) < 3: fy = [y]
-        if len(fy) == 3: break
-    if stub and len(fy) == 3:
-        rest = [y for y in years if y not in fy] or [fy[0]]
-        sy = max(rest)
+    if fiscal:
+        fy = fiscal[:3]
+    else:
+        fy = []
+        for y in years:
+            if not fy or y == fy[-1] - 1: fy.append(y)
+            elif len(fy) < 3: fy = [y]
+            if len(fy) == 3: break
+    if not fy:
+        return P4, ident, None, None
+    labels = {}
+    if nstub and stub:
+        m_ = re.search(rf"(?:ended|as at)\s+{stub[0]}\s+{stub[1]},?\s*(20\d\d)", head, re.I)
+        sy = int(m_.group(1)) if m_ else max([y for y in years if y not in fy] or [fy[0]])
         mon = MON[stub[0].lower()]; months = (mon - 3) % 12 or 12
         fq = sy + 1 if mon > 3 else sy
-        stub_lbl = f"{months}M FY{fq % 100:02d} (to {int(stub[1]):02d}-{stub[0][:3].title()}-{sy % 100:02d})"
-        labels = {P4[0]: stub_lbl}
-        for slot, y in zip(["FY26", "FY25", "FY24"], fy):
-            labels[slot] = f"FY{y % 100:02d}"
-        if labels == {P4[0]: "3M FY27 (to 30-Jun-26)", "FY26": "FY26", "FY25": "FY25", "FY24": "FY24"}:
-            return P4, ident  # reference case: keep the established labels
-        return P4, labels
-    fy = years[:3]
-    labels = {P4[0]: "—"}
+        labels[P4[0]] = f"{months}M FY{fq % 100:02d} (to {int(stub[1]):02d}-{stub[0][:3].title()}-{sy % 100:02d})"
+    else:
+        nstub = 0; labels[P4[0]] = "—"
     for slot, y in zip(["FY26", "FY25", "FY24"], fy):
         labels[slot] = f"FY{y % 100:02d}"
-    return P4[1:1 + len(fy)], labels
+    colmap = {P4[0]: 0} if nstub else {}
+    for k, slot in enumerate(["FY26", "FY25", "FY24"][:len(fy)]):
+        colmap[slot] = nstub + k
+    ncols = nstub + len(fy)
+    slots = [p for p in P4 if p in colmap]
+    if labels == {P4[0]: "3M FY27 (to 30-Jun-26)", "FY26": "FY26", "FY25": "FY25", "FY24": "FY24"}:
+        labels = ident  # reference case: keep the established labels
+    return slots, labels, colmap, ncols
 
 
 def run_extraction(reg):
     E = Extractor(reg)
     PL = r"Summary of restated consolidated statement of profit and loss"
-    slots, E.period_labels = detect_periods(E, PL)
+    slots, E.period_labels, pl_cols, pl_n = detect_periods(E, PL)
     BS = r"Summary of restated consolidated statement of assets and liabilities"
     sec_pl, sec_bs = "Summary Financial Information – P&L", "Summary Financial Information – Assets & Liabilities"
 
     # Issuer / issue
     E.single("issuer_name", "Issuer name", "Issuer", "text", r"\n\s*([A-Z][A-Z0-9&.,'()\- ]{3,90}?LIMITED)\s*\n", "Cover page")
     E.single("cin", "Corporate Identity Number", "Issuer", "text", r"CORPORATE IDENTITY NUMBER:\s*(\S+)", "Cover page")
-    E.single("promoters", "Promoters", "Issuer", "text", r"OUR PROMOTERS:\s*([^\n]+)", "Cover page")
+    E.single("promoters", "Promoters", "Issuer", "text", r"(?:OUR PROMOTERS?:\s*|(?=Our Company does not have an identifiable promoter))([^\n]+)", "Cover page",
+             conv=lambda s: "No identifiable promoter" if "identifiable" in s.lower() else s)
     E.single("face_value", "Face value per share", "Issue", "₹", r"face value of ₹(\d+) each", "Cover page", conv=float)
-    E.single("offer_type", "Offer type", "Issue", "text", r"Offer for Sale of [\d,]+ Equity Shares.*?(by the Selling Shareholders)",
-             "Capital Structure", conv=lambda s: "100% Offer for Sale (no fresh issue)")
-    E.single("ofs_shares", "Offer for Sale size", "Issue", "shares", r"Offer for Sale of ([\d,]+) Equity Shares", "Capital Structure", conv=to_int)
+    E.single("offer_type", "Offer type", "Issue", "text", r"(Fresh Issue of up to [\[\d]|Offer for Sale of [\d,]+ Equity Shares.*?by the Selling Shareholders)",
+             "Capital Structure", conv=lambda s: "Fresh issue + offer for sale" if s.lower().startswith("fresh") else "100% Offer for Sale (no fresh issue)")
+    E.single("ofs_shares", "Offer for Sale size", "Issue", "shares", r"Offer for Sale of (?:up to )?([\d,]+) Equity Shares", "Capital Structure", conv=to_int)
     E.single("emp_reservation", "Employee reservation", "Issue", "shares", r"Employee Reservation Portion of up to ([\d,]+) Equity", "Capital Structure", conv=to_int)
     E.single("pre_shares", "Equity shares before the Offer", "Issue", "shares",
-             r"PAID-UP SHARE CAPITAL BEFORE THE OFFER\s*\n\s*1\.\s+([\d,]+) Equity Shares", "Capital Structure", conv=to_int)
+             r"(?:PAID-UP SHARE CAPITAL BEFORE THE OFFER\s*\n\s*1\.\s+|Equity Shares outstanding prior to the Offer[^\d\n]*)([\d,]{6,}) Equity Shares", "Capital Structure", conv=to_int)
     E.single("post_shares", "Equity shares after the Offer", "Issue", "shares",
              r"PAID-UP SHARE CAPITAL AFTER THE OFFER\*?\s*\n\s*1\.\s+([\d,]+) Equity Shares", "Capital Structure", conv=to_int)
-    E.single("listing", "Proposed listing", "Issue", "text", r"listed on the Stock Exchanges, being (BSE Limited.*?NSE”?\)?)", "Cover page",
+    E.single("listing", "Proposed listing", "Issue", "text", r"listed on the Stock Exchanges,? being (BSE\s+Limited.*?NSE”?\)?)", "Cover page",
              conv=lambda s: (lambda t: t + ")" * (t.count("(") - t.count(")")))(" ".join(s.replace("”", "").replace("“", "").split())))
     E.placeholder("price_band", "Price band", "Issue", "₹/share", r"price band \(₹\[●\]\)|Price Band of ₹\[●\]|lower end of the\s+price band \(₹\[●\]\)",
                   "Capital Structure", "Critical", "RHP shows [●]; needs dated price-band advertisement snapshot")
@@ -165,29 +186,30 @@ def run_extraction(reg):
             ("total_income", "Total income", r"^\s*Total Income\s"),
             ("cost_materials", "Cost of materials consumed", r"^\s*Cost of Materials Consumed"),
             ("inv_change", "Changes in inventories", r"^\s*Changes in Inventories"),
-            ("employee_exp", "Employee benefits expense", r"^\s*Employee Benefits Expenses"),
+            ("employee_exp", "Employee benefits expense", r"^\s*Employee Benefits? Expenses?"),
             ("finance_costs", "Finance costs", r"^\s*Finance Costs"),
             ("da", "Depreciation and amortisation", r"^\s*Depreciation and Amortisation"),
             ("other_exp", "Other expenses", r"^\s*Other expenses"),
             ("total_expenses", "Total expenses", r"^\s*Total expenses"),
-            ("pbt_pre_exc", "Profit before exceptional items and tax", r"^\s*Profit / \(Loss\) before exceptional"),
+            ("pbt_pre_exc", "Profit before exceptional items and tax", r"^\s*(?:Restated\s+)?(?:Profit\s*/\s*\(Loss\)|Profit|Loss|\(Loss\)\s*/\s*Profit)\s+before exceptional"),
             ("exceptional", "Exceptional items", r"^\s*Exceptional items"),
-            ("pbt", "Restated profit before tax", r"^\s*Restated Profit before tax"),
-            ("pat", "Restated profit after tax (PAT)", r"^\s*Restated Profit for the year, net of Tax"),
-            ("eps_basic", "Basic EPS", r"^\s*Basic earnings per share"),
-            ("eps_diluted", "Diluted EPS", r"^\s*Diluted earnings per share")]
+            ("pbt", "Restated profit before tax", r"^\s*(?:Restated\s+)?(?:Profit\s*/\s*\(Loss\)|Profit|Loss|\(Loss\)\s*/\s*Profit)\s+before tax"),
+            ("pat", "Restated profit after tax (PAT)", r"^\s*(?:Restated\s+)?(?:Profit\s*/\s*\(Loss\)|Profit|Loss|\(Loss\)\s*/\s*Profit)\s+for the (?:year|period)"),
+            ("eps_basic", "Basic EPS", r"^\s*(?:-\s*)?Basic (?:earnings|\(loss\)|loss|EPS)"),
+            ("eps_diluted", "Diluted EPS", r"^\s*(?:-\s*)?Diluted (?:earnings|\(loss\)|loss|EPS)")]
     for fid, name, lab in rows:
-        E.row(fid, name, "Financials – P&L", "₹/share" if "eps" in fid else "₹ million", PL, lab, sec_pl, periods=slots)
+        E.row(fid, name, "Financials – P&L", "₹/share" if "eps" in fid else "₹ million", PL, lab, sec_pl, periods=slots, cols=pl_cols, ncols=pl_n)
 
     # Financials – balance sheet (summary, spans two pages)
-    rows = [("share_capital", "Equity share capital", r"^\s*-Equity Share Capital"),
+    bs_slots, _, bs_cols, bs_n = detect_periods(E, BS)
+    rows = [("share_capital", "Equity share capital", r"^\s*-?\s*Equity Share Capital"),
             ("total_equity", "Total equity (net worth)", r"^\s*Total Equity\s{3,}"),
             ("lt_borrow", "Long-term borrowings", r"^\s*-Long Term Borrowings"),
             ("st_borrow", "Short-term borrowings", r"^\s*-Short Term Borrowings"),
-            ("cash", "Cash and bank balances", r"^\s*-Cash and Bank Balances"),
-            ("other_bank", "Other bank balances", r"^\s*-Other Bank Balances"),
+            ("cash", "Cash and bank balances", r"^\s*-?\s*Cash and (?:Bank Balances|cash equivalents)"),
+            ("other_bank", "Other bank balances", r"^\s*-?\s*(?:Other Bank Balances|Bank balances other than)"),
             ("inventories", "Inventories", r"^\s*Inventories\s"),
-            ("receivables", "Trade receivables", r"^\s*-Trade Receivables"),
+            ("receivables", "Trade receivables", r"^\s*-?\s*Trade Receivables"),
             ("tnca", "Total non-current assets", r"^\s*Total Non-Current Assets"),
             ("tca", "Total current assets", r"^\s*Total Current Assets"),
             ("total_assets", "Total assets", r"^\s*Total Assets\s"),
@@ -195,7 +217,7 @@ def run_extraction(reg):
             ("total_liab", "Total liabilities", r"^\s*Total Liabilities\s"),
             ("total_eq_liab", "Total equity and liabilities", r"^\s*Total Equity and Liabilities")]
     for fid, name, lab in rows:
-        E.row(fid, name, "Financials – Balance sheet", "₹ million", BS, lab, sec_bs, span=3, periods=slots)
+        E.row(fid, name, "Financials – Balance sheet", "₹ million", BS, lab, sec_bs, span=3, periods=bs_slots, cols=bs_cols, ncols=bs_n)
 
     # Second source: full restated statement (used for cross-source validation)
     RS = r"RESTATED CONSOLIDATED STATEMENT OF PROFIT AND LOSS"
@@ -278,4 +300,19 @@ def run_extraction(reg):
     E.single("rating_note", "Issuer credit rating", "Rating", "text",
              r"(credit rating is not required for the Offer)", "General Information", start=100,
              conv=lambda s: "Not in RHP – ‘" + s + "’")
+    # Fallback: the "Summary of financial information" in the offer-document summary (present in every SEBI RHP)
+    FB = r"following details are derived from the Restated"
+    fb_slots, _, fb_cols, fb_n = detect_periods(E, FB)
+    have = {r.field_id for r in E.records if r.value is not None}
+    for fid, name, cat, unit, lab in [("eps_basic", "Basic EPS", "Financials – P&L", "₹/share", r"^\s*Basic (?:earnings|\(loss\)|loss|EPS)"),
+                                      ("eps_diluted", "Diluted EPS", "Financials – P&L", "₹/share", r"^\s*Diluted (?:earnings|\(loss\)|loss|EPS)"),
+                                      ("nav@disc", "NAV per share (disclosed)", "Disclosed ratios", "₹/share", r"^\s*Net Asset Value per Equity Share"),
+                                      ("ronw@disc", "RoNW (disclosed)", "Disclosed ratios", "%", r"^\s*Return on Net Worth"),
+                                      ("networth@disc", "Net worth (disclosed)", "Disclosed ratios", "₹ million", r"^\s*Net Worth\b"),
+                                      ("pat", "Restated profit after tax (PAT)", "Financials – P&L", "₹ million", r"^\s*(?:Restated\s+)?(?:Profit|Loss)[^\n]{0,25}for the (?:year|period)")]:
+        if fid in have or not fb_cols:
+            continue
+        E.records = [r for r in E.records if not (r.field_id == fid and r.value is None)]
+        before = len(E.records)
+        E.row(fid, name, cat, unit, FB, lab, "Summary of financial information", periods=fb_slots, cols=fb_cols, ncols=fb_n)
     return E

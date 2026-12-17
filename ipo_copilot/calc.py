@@ -58,14 +58,30 @@ def run_calcs(B, reg):
     # RoNW on average net worth
     pairs = [("Q1 FY27 (3M to 30-Jun-26)", "FY26"), ("FY26", "FY25"), ("FY25", "FY24")]
     for cur, prev in pairs:
-        add("RoNW", cur, "PAT ÷ average(net worth current, previous) × 100", [("pat", cur), ("total_equity", cur), ("total_equity", prev)],
-            lambda a, b, c: a / pos_den((b + c) / 2) * 100, "%", "ronw@disc",
-            note="Q1 not annualised" if cur.startswith("Q1") else "")
+        pat_, nw_c, nw_p, disc_ = B.v("pat", cur), B.v("total_equity", cur), B.v("total_equity", prev), B.v("ronw@disc", cur)
+        closing = pat_ / nw_c * 100 if pat_ is not None and nw_c else None
+        avg = pat_ / ((nw_c + nw_p) / 2) * 100 if pat_ is not None and nw_c and nw_p else None
+        if disc_ is not None and closing is not None and abs(closing - disc_) <= 0.02 and (avg is None or abs(avg - disc_) > 0.02):
+            add("RoNW", cur, "PAT ÷ closing net worth × 100 (definition used in this RHP)", [("pat", cur), ("total_equity", cur)],
+                lambda a, b: a / pos_den(b) * 100, "%", "ronw@disc",
+                note=("Q1 not annualised; " if cur.startswith("Q1") else "") + "RHP defines RoNW on closing net worth")
+        else:
+            add("RoNW", cur, "PAT ÷ average(net worth current, previous) × 100", [("pat", cur), ("total_equity", cur), ("total_equity", prev)],
+                lambda a, b, c: a / pos_den((b + c) / 2) * 100, "%", "ronw@disc",
+                note="Q1 not annualised" if cur.startswith("Q1") else "")
     add("RoNW", "FY24", "PAT ÷ disclosed average shareholders’ fund × 100 (FY23 net worth not in RHP)",
         [("pat", "FY24"), ("avg_shf@disc", "FY24")], lambda a, b: a / pos_den(b) * 100, "%", "ronw@disc",
         note="Uses disclosed average; FY23 balance sheet not in RHP")
     # NAV
     for p in ["Q1 FY27 (3M to 30-Jun-26)", "FY26"]:
+        nw_, sc_, fv_, d_ = B.v("total_equity", p), B.v("share_capital", p), B.v("face_value", "As on RHP date"), B.v("nav@disc", p)
+        raw = nw_ / (sc_ / fv_) if nw_ and sc_ and fv_ else None
+        if raw and d_ and not (0.5 < raw / d_ < 2):  # share base differs (e.g. preference shares / CCPS counted by the issuer)
+            out.append({"metric": "NAV per share", "period": p, "formula": "—", "inputs": f"equity share capital ÷ face value gives {sc_ / fv_ * 1e6:,.0f} shares",
+                        "result": None, "unit": "₹/share", "disclosed": d_, "check_vs_disclosed": "—",
+                        "status": "Guard – non-comparable share basis",
+                        "note": "Issuer's NAV uses a different share base (e.g. convertible preference shares); disclosed NAV is used"})
+            continue
         add("NAV per share", p, "Net worth × 10⁶ ÷ (share capital × 10⁶ ÷ face value)",
             [("total_equity", p), ("share_capital", p), ("face_value", "As on RHP date")],
             lambda nw, sc, fv: nw / pos_den(sc / fv), "₹/share", "nav@disc")

@@ -63,9 +63,22 @@ def run_engine(pack, state=None):
     st = state or load_state()
     I = Inputs(pack, st)
     E = pack["extras"]["rhp_extractor"]; reg = pack["reg"]
-    B, checks, rhp_exceptions = run_validation(E, reg)
-    calcs = [c for c in run_calcs(B, reg) if not c["metric"].startswith(DROP_OLD)]
-    sections = extract_sections(reg, pack["paths"]["RHP"]) if "RHP" in pack.get("paths", {}) else {}
+    step_errors = []
+    def safe(name, fn, fallback):
+        try:
+            return fn()
+        except Exception as e:  # a document the readers did not expect must not take the whole review down
+            import traceback; traceback.print_exc()
+            step_errors.append({"id": "EX-ERR", "type": "Processing error", "severity": "High", "field": name,
+                                "detail": f"{name} could not be completed for this document ({type(e).__name__}); values from this step are missing and need manual review.",
+                                "sources": "System", "suggested_action": "Review this area manually", "status": "Open"})
+            return fallback()
+    from .validate import Book
+    B, checks, rhp_exceptions = safe("Cross-checks of RHP tables", lambda: run_validation(E, reg), lambda: (Book(E.records), [], []))
+    rhp_exceptions = rhp_exceptions + step_errors
+    calcs = safe("Ratio calculations", lambda: [c for c in run_calcs(B, reg) if not c["metric"].startswith(DROP_OLD)], lambda: [])
+    sections = safe("RHP narrative sections", lambda: extract_sections(reg, pack["paths"]["RHP"]) if "RHP" in pack.get("paths", {}) else {}, lambda: {})
+    rhp_exceptions += [e for e in step_errors if e not in rhp_exceptions]
     M = []  # new calculation records
 
     def rec(metric, period, formula, inputs, result, unit, disclosed=None, disclosed_src="", tol=0.01, note="", status="Computed"):
@@ -96,9 +109,11 @@ def run_engine(pack, state=None):
     ad = {f.concept: f.value for f in pack["facts"] if f.doc_id == "AD_FE"}
     # ---- valuation
     pe_u = rec("P/E at upper band", "FY26", "Upper price ÷ FY26 diluted EPS", [("price", hi, phi), ("EPS", eps, peps)],
-               hi / eps if hi and eps else None, "x", ad.get("pe_upper"), "Price-band ad p.1", 0.006)
+               hi / eps if hi and eps and eps > 0 else None, "x", ad.get("pe_upper"), "Price-band ad p.1", 0.006,
+               note="Not meaningful – loss-making (negative EPS)" if eps is not None and eps <= 0 else "")
     pe_l = rec("P/E at lower band", "FY26", "Lower price ÷ FY26 diluted EPS", [("price", lo, plo), ("EPS", eps, peps)],
-               lo / eps if lo and eps else None, "x", ad.get("pe_lower"), "Price-band ad p.1", 0.006)
+               lo / eps if lo and eps and eps > 0 else None, "x", ad.get("pe_lower"), "Price-band ad p.1", 0.006,
+               note="Not meaningful – loss-making (negative EPS)" if eps is not None and eps <= 0 else "")
     mc_u = rec("Market cap at upper band", "Offer", "Post-issue shares × upper price ÷ 10⁷", [("shares", post, ppost), ("price", hi, phi)],
                post * hi / 1e7 if post and hi else None, "₹ crore", ad.get("mcap_cr_upper"), "Price-band ad p.1", 0.01)
     mc_l = rec("Market cap at lower band", "Offer", "Post-issue shares × lower price ÷ 10⁷", [("shares", post, ppost), ("price", lo, plo)],
@@ -298,7 +313,11 @@ def run_engine(pack, state=None):
                     "status": status, "note": note})
     fails = [x for x in res if x["status"] == "Fail"]
     pending = [x for x in res if x["status"] in ("Manual review", "Conditional")]
-    if fails:
+    if fails and pol.get("no_extract"):
+        conclusion = ("Automated conclusion BLOCKED: no Investment Policy extract supplied – " + ("EXAMPLE rules" if pol.get("example") else "configured rules") +
+                      f" applied for illustration. Under these rules {len(fails)} rule(s) fail ({', '.join(x['id'] + ' ' + x['rule'] for x in fails)}); "
+                      f"{len(pending)} item(s) conditional or for manual review.")
+    elif fails:
         conclusion = f"NON-COMPLIANT: {len(fails)} rule(s) failed ({', '.join(x['id'] for x in fails)})."
     elif pol.get("no_extract"):
         conclusion = (("Automated conclusion BLOCKED: no Investment Policy extract supplied – EXAMPLE rules applied for illustration. " if pol.get("example") else
